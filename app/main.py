@@ -7,6 +7,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from app.db import engine, Base
 from app.init_db import init_db
+from app.rotas import auth
 
 
 @asynccontextmanager
@@ -28,6 +29,10 @@ app = FastAPI(
     redoc_url="/redoc",
     lifespan=lifespan,
 )
+
+
+# Registra as rotas do painel
+app.include_router(auth.router)
 
 
 # Rota minima para verificar se a aplicacao esta funcionando

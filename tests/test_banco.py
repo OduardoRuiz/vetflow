@@ -1,69 +1,80 @@
 """
-Teste que verifica se as 19 tabelas existem no banco em memoria
+Testes do banco de teste em memoria.
+Usam os fixtures do conftest.py: `engine` (schema.sql aplicado em memoria,
+com foreign_keys=ON por conexao), `db` (sessao com rollback ao final) e
+`dados_basicos` (cliente, pet, servicos, profissionais e expediente).
 """
 
-import pytest
-import os
-from sqlalchemy import create_engine, text
+from sqlalchemy import text
+
+from app.models import (
+    Clientes,
+    Expediente,
+    Pets,
+    ProfissionalServicos,
+    Profissionais,
+    Servicos,
+)
+
+TABELAS_ESPERADAS = [
+    "configuracoes",
+    "usuarios",
+    "clientes",
+    "enderecos",
+    "pets",
+    "profissionais",
+    "servicos",
+    "profissional_servicos",
+    "expediente",
+    "bloqueios",
+    "agendamentos",
+    "agenda_slots",
+    "produtos",
+    "recorrencias",
+    "pedidos",
+    "itens_pedido",
+    "conversas",
+    "mensagens_log",
+    "avaliacoes",
+]
 
 
-def test_tabelas_existem():
-    """Testa se todas as 19 tabelas do schema.sql existem"""
-    # Cria engine em memoria
-    engine = create_engine("sqlite:///:memory:")
-    
-    # Le o schema.sql
-    schema_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), "schema.sql")
-    
-    with open(schema_path, "r", encoding="utf-8") as f:
-        schema_sql = f.read()
-    
-    # Substitui json_valid que nao e padrao do SQLite
-    schema_sql = schema_sql.replace('CHECK (json_valid(dados_json))', 'CHECK (1=1)')
-    
-    # Executa o schema usando sqlite3 nativo
+def test_tabelas_existem(engine):
+    """Todas as 19 tabelas do schema.sql devem existir no banco de teste"""
     with engine.connect() as conn:
-        dbapi_conn = conn.connection
-        cursor = dbapi_conn.cursor()
-        cursor.executescript(schema_sql)
-        dbapi_conn.commit()
-    
-    # Lista de todas as tabelas que devem existir
-    tabelas_esperadas = [
-        "configuracoes",
-        "usuarios",
-        "clientes",
-        "enderecos",
-        "pets",
-        "profissionais",
-        "servicos",
-        "profissional_servicos",
-        "expediente",
-        "bloqueios",
-        "agendamentos",
-        "agenda_slots",
-        "produtos",
-        "recorrencias",
-        "pedidos",
-        "itens_pedido",
-        "conversas",
-        "mensagens_log",
-        "avaliacoes",
-    ]
-    
-    # Verifica cada tabela
-    with engine.connect() as conn:
-        for tabela in tabelas_esperadas:
-            # Testa se a tabela existe
-            result = conn.execute(
-                text(f"SELECT name FROM sqlite_master WHERE type='table' AND name='{tabela}'")
-            )
-            assert result.fetchone() is not None, f"Tabela {tabela} nao encontrada"
-    
-    # Conta o total de tabelas criadas
-    with engine.connect() as conn:
-        result = conn.execute(
+        for tabela in TABELAS_ESPERADAS:
+            existe = conn.execute(
+                text("SELECT name FROM sqlite_master WHERE type='table' AND name=:nome"),
+                {"nome": tabela},
+            ).fetchone()
+            assert existe is not None, f"Tabela {tabela} nao encontrada"
+
+        total = conn.execute(
             text("SELECT COUNT(*) FROM sqlite_master WHERE type='table'")
-        )
-        total_tabelas = result.scalar()
-        assert total_tabelas >= 19, f"Esperava pelo menos 19 tabelas, Encontrou {total_tabelas}"
+        ).scalar()
+        assert total >= 19, f"Esperava pelo menos 19 tabelas, encontrou {total}"
+
+
+def test_foreign_keys_ativas_por_conexao(engine):
+    """O listener do conftest deve deixar PRAGMA foreign_keys=ON em cada conexao"""
+    with engine.connect() as conn:
+        assert conn.execute(text("PRAGMA foreign_keys")).scalar() == 1
+
+
+def test_dados_basicos(db, dados_basicos):
+    """O fixture dados_basicos deve criar cliente, pet, servicos, profissionais e expedientes"""
+    assert db.query(Clientes).count() == 1
+    assert db.query(Pets).count() == 1
+    assert db.query(Servicos).count() == 2
+    assert db.query(Profissionais).count() == 2
+    assert db.query(ProfissionalServicos).count() == 2
+    # 2 profissionais x 5 dias (seg a sex) x 2 turnos (manha e tarde)
+    assert db.query(Expediente).count() == 20
+    # o pet deve pertencer ao cliente
+    assert dados_basicos.pet.cliente_id == dados_basicos.cliente.id
+
+
+def test_banco_novo_por_teste(db, dados_basicos):
+    """Se o fixture engine nao criasse um banco novo por teste, este teste veria dados duplicados"""
+    assert db.query(Clientes).count() == 1
+    assert db.query(Expediente).count() == 20

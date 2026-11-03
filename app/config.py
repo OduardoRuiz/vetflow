@@ -49,6 +49,17 @@ class Config(BaseSettings):
         default="",
         description="API Key do Mistral"
     )
+
+    # JWT (login do painel): se JWT_SEGREDO estiver vazio, o app nem sobe
+    jwt_segredo: str = Field(
+        default="",
+        min_length=32,
+        description="Segredo para assinar os tokens JWT (minimo 32 caracteres; nunca commitar o valor real)"
+    )
+    jwt_expira_minutos: int = Field(
+        default=480,
+        description="Tempo de vida do token JWT em minutos"
+    )
     
     model_config = ConfigDict(
         env_file=".env",

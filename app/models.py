@@ -244,7 +244,7 @@ class AgendaSlots(Base):
     __tablename__ = "agenda_slots"
     
     agendamento_id = Column(Integer, ForeignKey("agendamentos.id", ondelete="CASCADE"), nullable=False, primary_key=True)
-    profissional_id = Column(Integer, ForeignKey("profissionais.id"), nullable=False, primary_key=True)
+    profissional_id = Column(Integer, ForeignKey("profissionais.id"), nullable=False)
     slot_inicio = Column(String, nullable=False, primary_key=True)
     
     __table_args__ = (

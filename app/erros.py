@@ -1,24 +1,84 @@
 """
 Excecoes de negocio do VetFlow
 Estas excecoes sao levantadas quando algo da errado nas regras de negocio.
+Todas herdam de ErroDeNegocio, a classe-base das excecoes de negocio.
 """
 
 
-class HorarioIndisponivel(Exception):
+class ErroDeNegocio(Exception):
+    """Classe-base de todas as excecoes de negocio do VetFlow"""
+    pass
+
+
+class HorarioIndisponivel(ErroDeNegocio):
     """Levantada quando o horario solicitado nao esta disponivel"""
     pass
 
 
-class ClienteNaoEncontrado(Exception):
+class ClienteNaoEncontrado(ErroDeNegocio):
     """Levantada quando um cliente nao e encontrado no sistema"""
     pass
 
 
-class ServicoNaoEncontrado(Exception):
+class ServicoNaoEncontrado(ErroDeNegocio):
     """Levantada quando um servico nao e encontrado no sistema"""
     pass
 
 
-class ConfirmacaoPendente(Exception):
+class ConfirmacaoPendente(ErroDeNegocio):
     """Levantada quando uma acao precisa de confirmacao do usuario"""
     pass
+
+
+class PetNaoPertenceAoCliente(ErroDeNegocio):
+    """Levantada quando o pet informado nao pertence ao cliente"""
+    def __init__(self, mensagem: str = "O pet informado nao pertence a este cliente."):
+        super().__init__(mensagem)
+
+
+class AgendamentoNaoEncontrado(ErroDeNegocio):
+    """Levantada quando um agendamento nao e encontrado no sistema"""
+    def __init__(self, mensagem: str = "Agendamento nao encontrado."):
+        super().__init__(mensagem)
+
+
+class ForaDaJanelaDeAgendamento(ErroDeNegocio):
+    """Levantada quando a data pedida esta fora da antecedencia minima ou da janela maxima"""
+    def __init__(self, mensagem: str = "A data pedida esta fora da janela de agendamento permitida."):
+        super().__init__(mensagem)
+
+
+class AgendamentoJaCancelado(ErroDeNegocio):
+    """Levantada quando se tenta alterar um agendamento que ja esta cancelado"""
+    def __init__(self, mensagem: str = "Este agendamento ja esta cancelado."):
+        super().__init__(mensagem)
+
+
+class AgendamentoNaoCancelavel(ErroDeNegocio):
+    """Levantada quando o status do agendamento nao permite cancelamento"""
+    def __init__(self, mensagem: str = "Este agendamento nao pode ser cancelado."):
+        super().__init__(mensagem)
+
+
+class ConfiguracaoAusente(ErroDeNegocio):
+    """Levantada quando uma configuracao obrigatoria nao existe na tabela configuracoes"""
+    def __init__(self, mensagem: str = "Configuracao obrigatoria ausente no banco."):
+        super().__init__(mensagem)
+
+
+class CredenciaisInvalidas(ErroDeNegocio):
+    """Levantada quando e-mail/senha estao errados ou o token e invalido/expirado"""
+    def __init__(self, mensagem: str = "E-mail ou senha invalidos."):
+        super().__init__(mensagem)
+
+
+class EmailJaCadastrado(ErroDeNegocio):
+    """Levantada quando se tenta cadastrar um e-mail que ja existe"""
+    def __init__(self, mensagem: str = "Este e-mail ja esta cadastrado."):
+        super().__init__(mensagem)
+
+
+class SenhaInvalida(ErroDeNegocio):
+    """Levantada quando a senha nao atende a regra minima/maxima"""
+    def __init__(self, mensagem: str = "A senha precisa ter entre 8 caracteres e 72 bytes (UTF-8)."):
+        super().__init__(mensagem)
