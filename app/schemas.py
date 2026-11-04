@@ -3,6 +3,7 @@ Schemas (Pydantic v2) de entrada e saida da API do VetFlow.
 Toda entrada e validada por aqui, inclusive a que vem do LLM.
 """
 
+from datetime import datetime
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
@@ -366,3 +367,51 @@ class BloqueioSaida(BaseModel):
     data_hora_fim: str
     motivo: str | None
     agendamentos_afetados: list[int] = []
+
+
+class AgendamentoEntrada(BaseModel):
+    """Criacao de agendamento pelo painel; inicio sem fuso e sem segundos"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    cliente_id: int
+    pet_id: int
+    servico_id: int
+    inicio: datetime
+    observacoes: str | None = None
+
+    @field_validator("inicio")
+    @classmethod
+    def inicio_sem_fuso_e_sem_segundos(cls, valor: datetime) -> datetime:
+        if valor.tzinfo is not None:
+            raise ValueError("inicio nao pode ter fuso (tzinfo)")
+        if valor.second != 0 or valor.microsecond != 0:
+            raise ValueError("inicio deve ser sem segundos (ex.: 2026-01-05 09:00)")
+        return valor
+
+
+class MudarStatusEntrada(BaseModel):
+    """Novo status do agendamento; 'cancelado' nao entra aqui (so pelo servico de cancelamento)"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    status: Literal["confirmado", "concluido", "faltou"]
+
+
+class AgendamentoDetalhe(BaseModel):
+    """Agendamento como sai da API do painel, com os nomes (JOIN) alem dos ids"""
+
+    id: int
+    cliente_id: int
+    cliente_nome: str
+    pet_id: int
+    pet_nome: str
+    servico_id: int
+    servico_nome: str
+    profissional_id: int
+    profissional_nome: str
+    data_hora_inicio: str  # 'YYYY-MM-DD HH:MM'
+    data_hora_fim: str     # 'YYYY-MM-DD HH:MM'
+    status: str
+    origem: str
+    observacoes: str | None

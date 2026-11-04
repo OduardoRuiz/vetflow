@@ -166,3 +166,9 @@ class VinculoEmUso(ErroDeNegocio):
     """Levantada quando se tenta remover um vinculo que tem agendamentos no historico"""
     def __init__(self, mensagem: str = "Este vínculo tem agendamentos no histórico. Desative o serviço ou o profissional em vez de removê-lo."):
         super().__init__(mensagem)
+
+
+class TransicaoInvalida(ErroDeNegocio):
+    """Levantada quando a mudanca de status do agendamento nao e permitida"""
+    def __init__(self, mensagem: str = "Essa transicao de status nao e permitida."):
+        super().__init__(mensagem)

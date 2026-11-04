@@ -28,6 +28,7 @@ from app.erros import (
     ServicoNaoEncontrado,
     TelefoneInvalido,
     TelefoneJaCadastrado,
+    TransicaoInvalida,
     VinculoEmUso,
     VinculoJaExiste,
     VinculoNaoEncontrado,
@@ -48,6 +49,7 @@ ERROS_PARA_STATUS: dict[type[ErroDeNegocio], int] = {
     ServicoNaoEncontrado: 404,
     AgendamentoJaCancelado: 409,
     AgendamentoNaoCancelavel: 409,
+    TransicaoInvalida: 409,
     PetNaoPertenceAoCliente: 422,
     # catalogo: servicos, profissionais, expediente e bloqueios
     ProfissionalNaoEncontrado: 404,

@@ -23,6 +23,7 @@ from app.erros import (
     HorarioIndisponivel,
     PetNaoPertenceAoCliente,
     ServicoNaoEncontrado,
+    TransicaoInvalida,
 )
 from app.models import (
     AgendaSlots,
@@ -37,7 +38,7 @@ from app.models import (
     Servicos,
 )
 from app.constantes import FORMATO_DATA_HORA, FORMATO_HORA  # reexportado aqui (testes importam daqui)
-from app.schemas import AgendamentoCriado, HorarioLivre
+from app.schemas import AgendamentoCriado, AgendamentoDetalhe, HorarioLivre
 
 
 def ler_configuracoes(db: Session) -> tuple[int, int, int]:
@@ -300,3 +301,102 @@ def cancelar_agendamento(
     agendamento.status = "cancelado"
     db.commit()
     return AgendamentoCriado.model_validate(agendamento)
+
+
+# Transicoes de status permitidas (cancelar so pelo cancelar_agendamento)
+TRANSICOES_PERMITIDAS: dict[str, set[str]] = {
+    "agendado": {"confirmado", "concluido", "faltou"},
+    "confirmado": {"concluido", "faltou"},
+}
+
+
+def atualizar_status_agendamento(db: Session, agendamento_id: int, novo_status: str) -> Agendamentos:
+    """
+    Muda o status do agendamento seguindo as transicoes permitidas
+    (agendado->confirmado/concluido/faltou; confirmado->concluido/faltou).
+    Qualquer outra -> TransicaoInvalida. Inexistente -> AgendamentoNaoEncontrado.
+    """
+    agendamento = db.query(Agendamentos).filter(Agendamentos.id == agendamento_id).first()
+    if agendamento is None:
+        raise AgendamentoNaoEncontrado(f"Agendamento {agendamento_id} nao encontrado.")
+    permitidas = TRANSICOES_PERMITIDAS.get(agendamento.status, set())
+    if novo_status not in permitidas:
+        raise TransicaoInvalida(
+            f"Nao e possivel ir de '{agendamento.status}' para '{novo_status}'."
+        )
+    agendamento.status = novo_status
+    db.commit()
+    return agendamento
+
+
+def _consulta_detalhe(db: Session):
+    """Query base do agendamento com JOIN nos nomes (cliente, pet, servico, profissional)"""
+    return (
+        db.query(
+            Agendamentos,
+            Clientes.nome.label("cliente_nome"),
+            Pets.nome.label("pet_nome"),
+            Servicos.nome.label("servico_nome"),
+            Profissionais.nome.label("profissional_nome"),
+        )
+        .join(Clientes, Agendamentos.cliente_id == Clientes.id)
+        .join(Pets, Agendamentos.pet_id == Pets.id)
+        .join(Servicos, Agendamentos.servico_id == Servicos.id)
+        .join(Profissionais, Agendamentos.profissional_id == Profissionais.id)
+    )
+
+
+def _para_detalhe(linha) -> AgendamentoDetalhe:
+    """Converte uma linha da _consulta_detalhe em AgendamentoDetalhe"""
+    ag, cliente_nome, pet_nome, servico_nome, profissional_nome = linha
+    return AgendamentoDetalhe(
+        id=ag.id,
+        cliente_id=ag.cliente_id,
+        cliente_nome=cliente_nome,
+        pet_id=ag.pet_id,
+        pet_nome=pet_nome,
+        servico_id=ag.servico_id,
+        servico_nome=servico_nome,
+        profissional_id=ag.profissional_id,
+        profissional_nome=profissional_nome,
+        data_hora_inicio=ag.data_hora_inicio,
+        data_hora_fim=ag.data_hora_fim,
+        status=ag.status,
+        origem=ag.origem,
+        observacoes=ag.observacoes,
+    )
+
+
+def obter_agendamento_detalhe(db: Session, agendamento_id: int) -> AgendamentoDetalhe:
+    """Detalhe do agendamento com nomes; inexistente -> AgendamentoNaoEncontrado"""
+    linha = _consulta_detalhe(db).filter(Agendamentos.id == agendamento_id).first()
+    if linha is None:
+        raise AgendamentoNaoEncontrado(f"Agendamento {agendamento_id} nao encontrado.")
+    return _para_detalhe(linha)
+
+
+def listar_agendamentos(
+    db: Session,
+    data: date | None = None,
+    profissional_id: int | None = None,
+    status: str | None = None,
+    limite: int = 100,
+) -> list[AgendamentoDetalhe]:
+    """
+    Lista agendamentos com nomes, ordenado por data_hora_inicio.
+    Filtros opcionais: data, profissional_id e status. Limite maximo 100.
+    """
+    query = _consulta_detalhe(db)
+    if data is not None:
+        inicio_dia = datetime.combine(data, time.min).strftime(FORMATO_DATA_HORA)
+        fim_dia = (datetime.combine(data, time.min) + timedelta(days=1)).strftime(FORMATO_DATA_HORA)
+        query = query.filter(
+            Agendamentos.data_hora_inicio >= inicio_dia,
+            Agendamentos.data_hora_inicio < fim_dia,
+        )
+    if profissional_id is not None:
+        query = query.filter(Agendamentos.profissional_id == profissional_id)
+    if status is not None:
+        query = query.filter(Agendamentos.status == status)
+    linhas = query.order_by(Agendamentos.data_hora_inicio).limit(max(1, min(limite, 100))).all()
+    return [_para_detalhe(linha) for linha in linhas]
