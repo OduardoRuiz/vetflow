@@ -36,13 +36,11 @@ from app.models import (
     ProfissionalServicos,
     Servicos,
 )
+from app.constantes import FORMATO_DATA_HORA, FORMATO_HORA  # reexportado aqui (testes importam daqui)
 from app.schemas import AgendamentoCriado, HorarioLivre
 
-FORMATO_DATA_HORA = "%Y-%m-%d %H:%M"  # 'YYYY-MM-DD HH:MM', igual ao schema.sql
-FORMATO_HORA = "%H:%M"
 
-
-def _ler_configuracoes(db: Session) -> tuple[int, int, int]:
+def ler_configuracoes(db: Session) -> tuple[int, int, int]:
     """
     Le slot_minutos, antecedencia_min_horas e janela_max_dias da tabela
     configuracoes. Devolve a tupla (slot_minutos, antecedencia_horas, janela_max_dias).
@@ -158,7 +156,7 @@ def listar_horarios_livres(
     if servico is None or servico.ativo != 1:
         raise ServicoNaoEncontrado(f"Servico {servico_id} nao encontrado ou inativo.")
 
-    slot_minutos, antecedencia_horas, janela_max_dias = _ler_configuracoes(db)
+    slot_minutos, antecedencia_horas, janela_max_dias = ler_configuracoes(db)
 
     # janela maxima: a data nao pode passar de hoje + janela_max_dias
     if not _data_dentro_da_janela(data, agora, janela_max_dias):
@@ -213,7 +211,7 @@ def criar_agendamento(
     if pet is None or pet.ativo != 1 or pet.cliente_id != cliente_id:
         raise PetNaoPertenceAoCliente("O pet informado nao pertence a este cliente.")
 
-    slot_minutos, antecedencia_horas, janela_max_dias = _ler_configuracoes(db)
+    slot_minutos, antecedencia_horas, janela_max_dias = ler_configuracoes(db)
     if not _data_dentro_da_janela(inicio.date(), agora, janela_max_dias):
         raise ForaDaJanelaDeAgendamento(
             f"A data {inicio.date().isoformat()} esta fora da janela maxima de {janela_max_dias} dias."

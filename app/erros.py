@@ -112,3 +112,57 @@ class PetNaoEncontrado(ErroDeNegocio):
     """Levantada quando o pet nao existe (ou nao pertence ao cliente informado)"""
     def __init__(self, mensagem: str = "Pet nao encontrado."):
         super().__init__(mensagem)
+
+
+class ProfissionalNaoEncontrado(ErroDeNegocio):
+    """Levantada quando o profissional nao existe (ou esta inativo, quando a regra exige ativo)"""
+    def __init__(self, mensagem: str = "Profissional nao encontrado."):
+        super().__init__(mensagem)
+
+
+class ExpedienteNaoEncontrado(ErroDeNegocio):
+    """Levantada quando o trecho de expediente nao existe"""
+    def __init__(self, mensagem: str = "Expediente nao encontrado."):
+        super().__init__(mensagem)
+
+
+class BloqueioNaoEncontrado(ErroDeNegocio):
+    """Levantada quando o bloqueio nao existe"""
+    def __init__(self, mensagem: str = "Bloqueio nao encontrado."):
+        super().__init__(mensagem)
+
+
+class ExpedienteInvalido(ErroDeNegocio):
+    """Levantada quando o trecho de expediente e invalido (horario, alinhamento ao slot)"""
+    def __init__(self, mensagem: str = "Expediente invalido."):
+        super().__init__(mensagem)
+
+
+class BloqueioInvalido(ErroDeNegocio):
+    """Levantada quando o bloqueio e invalido (periodo invertido)"""
+    def __init__(self, mensagem: str = "Bloqueio invalido: o fim deve ser maior que o inicio."):
+        super().__init__(mensagem)
+
+
+class ExpedienteSobreposto(ErroDeNegocio):
+    """Levantada quando o novo trecho se sobrepoe a outro do mesmo profissional e dia"""
+    def __init__(self, mensagem: str = "Ja existe um trecho de expediente que se sobrepoe a este no mesmo dia."):
+        super().__init__(mensagem)
+
+
+class VinculoJaExiste(ErroDeNegocio):
+    """Levantada quando o profissional ja esta vinculado ao servico"""
+    def __init__(self, mensagem: str = "Esse profissional ja faz esse servico."):
+        super().__init__(mensagem)
+
+
+class VinculoNaoEncontrado(ErroDeNegocio):
+    """Levantada quando o vinculo profissional-servico nao existe"""
+    def __init__(self, mensagem: str = "Vinculo nao encontrado."):
+        super().__init__(mensagem)
+
+
+class VinculoEmUso(ErroDeNegocio):
+    """Levantada quando se tenta remover um vinculo que tem agendamentos no historico"""
+    def __init__(self, mensagem: str = "Este vínculo tem agendamentos no histórico. Desative o serviço ou o profissional em vez de removê-lo."):
+        super().__init__(mensagem)

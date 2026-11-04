@@ -11,6 +11,7 @@ from app.erros import ErroDeNegocio
 from app.erros_http import status_para
 from app.init_db import init_db
 from app.rotas import auth
+from app.rotas import catalogo as rotas_catalogo
 from app.rotas import clientes as rotas_clientes
 
 
@@ -38,6 +39,7 @@ app = FastAPI(
 # Registra as rotas do painel
 app.include_router(auth.router)
 app.include_router(rotas_clientes.router)
+app.include_router(rotas_catalogo.router)
 
 
 @app.exception_handler(ErroDeNegocio)

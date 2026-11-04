@@ -13,6 +13,29 @@ TextoObrigatorio = Annotated[str, StringConstraints(strip_whitespace=True, min_l
 Uf = Annotated[str, StringConstraints(strip_whitespace=True, pattern=r"^[A-Z]{2}$")]
 # Data no formato 'YYYY-MM-DD'
 Data = Annotated[str, StringConstraints(pattern=r"^\d{4}-\d{2}-\d{2}$")]
+# Hora no formato 'HH:MM' (o formato e so o padrao; a validade 00-23/00-59 e conferida no validador)
+Hora = Annotated[str, StringConstraints(strip_whitespace=True, pattern=r"^\d{2}:\d{2}$")]
+# Data e hora sem segundos, no formato do banco: 'YYYY-MM-DD HH:MM'
+DataHora = Annotated[str, StringConstraints(strip_whitespace=True, pattern=r"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$")]
+
+
+def validar_hora_real(valor: str) -> str:
+    """Recusa horas impossiveis como '25:00' ou '08:75' (o pattern so garante o formato)"""
+    horas, minutos = valor.split(":")
+    if not (0 <= int(horas) <= 23 and 0 <= int(minutos) <= 59):
+        raise ValueError(f"Hora invalida: {valor}")
+    return valor
+
+
+def validar_data_hora_real(valor: str) -> str:
+    """Recusa datas impossiveis como '2026-13-40 99:99' (o pattern so garante o formato)"""
+    from datetime import datetime
+
+    try:
+        datetime.strptime(valor, "%Y-%m-%d %H:%M")
+    except ValueError:
+        raise ValueError(f"Data/hora invalida: {valor}")
+    return valor
 
 
 class HorarioLivre(BaseModel):
@@ -199,3 +222,147 @@ class PetSaida(BaseModel):
     data_nascimento: str | None
     observacoes: str | None
     ativo: bool
+
+
+class ServicoEntrada(BaseModel):
+    """Criacao de servico do catalogo"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    nome: TextoObrigatorio
+    categoria: Literal["consulta", "estetica"]
+    duracao_min: int = Field(gt=0)        # qualquer inteiro positivo (a agenda usa ceil)
+    preco_centavos: int = Field(ge=0)      # em centavos, nunca REAL
+
+
+class ServicoAtualizacao(BaseModel):
+    """Atualizacao de servico; nome nao aceita null (omita o campo para nao alterar)"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    nome: TextoObrigatorio | None = None
+    categoria: Literal["consulta", "estetica"] | None = None
+    duracao_min: int | None = Field(default=None, gt=0)
+    preco_centavos: int | None = Field(default=None, ge=0)
+
+    @field_validator("nome")
+    @classmethod
+    def nome_nao_aceita_null(cls, valor: str | None) -> str | None:
+        if valor is None:
+            raise ValueError("nome nao pode ser null; omita o campo para nao alterar")
+        return valor
+
+
+class ServicoSaida(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    nome: str
+    categoria: str
+    duracao_min: int
+    preco_centavos: int
+    ativo: bool
+
+
+class ProfissionalEntrada(BaseModel):
+    """Criacao de profissional (usuario_id nao e mexido nesta etapa)"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    nome: TextoObrigatorio
+    tipo: Literal["veterinario", "esteticista"]
+
+
+class ProfissionalAtualizacao(BaseModel):
+    """Atualizacao de profissional; nome nao aceita null"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    nome: TextoObrigatorio | None = None
+    tipo: Literal["veterinario", "esteticista"] | None = None
+
+    @field_validator("nome")
+    @classmethod
+    def nome_nao_aceita_null(cls, valor: str | None) -> str | None:
+        if valor is None:
+            raise ValueError("nome nao pode ser null; omita o campo para nao alterar")
+        return valor
+
+
+class ProfissionalSaida(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    nome: str
+    tipo: str
+    usuario_id: int | None
+    ativo: bool
+
+
+class VinculoEntrada(BaseModel):
+    """Body do POST de vinculo: so o servico_id"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    servico_id: int
+
+
+class VinculoSaida(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    profissional_id: int
+    servico_id: int
+
+
+class ExpedienteEntrada(BaseModel):
+    """Trecho de expediente semanal; o alinhamento ao slot_minutos e validado no servico (le o banco)"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    dia_semana: int = Field(ge=0, le=6)  # 0 = segunda ... 6 = domingo
+    hora_inicio: Hora
+    hora_fim: Hora
+
+    @field_validator("hora_inicio", "hora_fim")
+    @classmethod
+    def hora_real(cls, valor: str) -> str:
+        return validar_hora_real(valor)
+
+
+class ExpedienteSaida(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    profissional_id: int
+    dia_semana: int
+    hora_inicio: str
+    hora_fim: str
+
+
+class BloqueioEntrada(BaseModel):
+    """Bloqueio de horario; profissional_id None = loja inteira"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    profissional_id: int | None = None
+    data_hora_inicio: DataHora
+    data_hora_fim: DataHora
+    motivo: str | None = None
+
+    @field_validator("data_hora_inicio", "data_hora_fim")
+    @classmethod
+    def data_hora_real(cls, valor: str) -> str:
+        return validar_data_hora_real(valor)
+
+
+class BloqueioSaida(BaseModel):
+    """Bloqueio como sai da API; agendamentos_afetados so e preenchido na criacao"""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    profissional_id: int | None
+    data_hora_inicio: str
+    data_hora_fim: str
+    motivo: str | None
+    agendamentos_afetados: list[int] = []

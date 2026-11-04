@@ -15,11 +15,11 @@ from app.erros import (
     TelefoneInvalido,
     TelefoneJaCadastrado,
 )
+from app.constantes import FORMATO_DATA_HORA
 from app.models import Clientes
 from app.schemas import ClienteAtualizacao, ClienteEntrada
 
 LIMITE_LISTAGEM = 50
-FORMATO_DATA_HORA = "%Y-%m-%d %H:%M"
 
 
 def normalizar_telefone(telefone: str) -> str:

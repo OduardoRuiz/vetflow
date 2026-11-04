@@ -9,17 +9,28 @@ from app.erros import (
     AgendamentoJaCancelado,
     AgendamentoNaoCancelavel,
     AgendamentoNaoEncontrado,
+    BloqueioInvalido,
+    BloqueioNaoEncontrado,
     ClienteNaoEncontrado,
     ConsentimentoObrigatorio,
+    EmailJaCadastrado,
     EnderecoNaoEncontrado,
     ErroDeNegocio,
+    ExpedienteInvalido,
+    ExpedienteNaoEncontrado,
+    ExpedienteSobreposto,
     ForaDaJanelaDeAgendamento,
     HorarioIndisponivel,
     PetNaoEncontrado,
     PetNaoPertenceAoCliente,
+    ProfissionalNaoEncontrado,
+    SenhaInvalida,
     ServicoNaoEncontrado,
     TelefoneInvalido,
     TelefoneJaCadastrado,
+    VinculoEmUso,
+    VinculoJaExiste,
+    VinculoNaoEncontrado,
 )
 
 ERROS_PARA_STATUS: dict[type[ErroDeNegocio], int] = {
@@ -38,6 +49,19 @@ ERROS_PARA_STATUS: dict[type[ErroDeNegocio], int] = {
     AgendamentoJaCancelado: 409,
     AgendamentoNaoCancelavel: 409,
     PetNaoPertenceAoCliente: 422,
+    # catalogo: servicos, profissionais, expediente e bloqueios
+    ProfissionalNaoEncontrado: 404,
+    ExpedienteNaoEncontrado: 404,
+    BloqueioNaoEncontrado: 404,
+    VinculoNaoEncontrado: 404,
+    ExpedienteInvalido: 422,
+    BloqueioInvalido: 422,
+    ExpedienteSobreposto: 409,
+    VinculoJaExiste: 409,
+    VinculoEmUso: 409,
+    # usuarios do painel
+    EmailJaCadastrado: 409,
+    SenhaInvalida: 422,
 }
 
 
