@@ -82,3 +82,33 @@ class SenhaInvalida(ErroDeNegocio):
     """Levantada quando a senha nao atende a regra minima/maxima"""
     def __init__(self, mensagem: str = "A senha precisa ter entre 8 caracteres e 72 bytes (UTF-8)."):
         super().__init__(mensagem)
+
+
+class TelefoneInvalido(ErroDeNegocio):
+    """Levantada quando o telefone nao tem DDD/DDI valido"""
+    def __init__(self, mensagem: str = "Telefone invalido: informe DDD + numero, com ou sem o DDI 55."):
+        super().__init__(mensagem)
+
+
+class TelefoneJaCadastrado(ErroDeNegocio):
+    """Levantada quando o telefone ja esta cadastrado em outro cliente"""
+    def __init__(self, mensagem: str = "Este telefone ja esta cadastrado."):
+        super().__init__(mensagem)
+
+
+class ConsentimentoObrigatorio(ErroDeNegocio):
+    """Levantada quando se cria um cliente sem o consentimento LGPD"""
+    def __init__(self, mensagem: str = "E obrigatorio confirmar o consentimento de uso dos dados (LGPD)."):
+        super().__init__(mensagem)
+
+
+class EnderecoNaoEncontrado(ErroDeNegocio):
+    """Levantada quando o endereco nao existe (ou nao pertence ao cliente informado)"""
+    def __init__(self, mensagem: str = "Endereco nao encontrado."):
+        super().__init__(mensagem)
+
+
+class PetNaoEncontrado(ErroDeNegocio):
+    """Levantada quando o pet nao existe (ou nao pertence ao cliente informado)"""
+    def __init__(self, mensagem: str = "Pet nao encontrado."):
+        super().__init__(mensagem)

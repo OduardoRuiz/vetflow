@@ -1,0 +1,49 @@
+"""
+Traducao de excecoes de negocio em status HTTP (camada de apresentacao).
+ERROS_PARA_STATUS e o unico lugar do mapeamento; status_para percorre o MRO
+da excecao, entao uma subclasse herda o status da classe pai mapeada.
+Excecao de negocio sem mapeamento cai em 400.
+"""
+
+from app.erros import (
+    AgendamentoJaCancelado,
+    AgendamentoNaoCancelavel,
+    AgendamentoNaoEncontrado,
+    ClienteNaoEncontrado,
+    ConsentimentoObrigatorio,
+    EnderecoNaoEncontrado,
+    ErroDeNegocio,
+    ForaDaJanelaDeAgendamento,
+    HorarioIndisponivel,
+    PetNaoEncontrado,
+    PetNaoPertenceAoCliente,
+    ServicoNaoEncontrado,
+    TelefoneInvalido,
+    TelefoneJaCadastrado,
+)
+
+ERROS_PARA_STATUS: dict[type[ErroDeNegocio], int] = {
+    # clientes / enderecos / pets
+    ClienteNaoEncontrado: 404,
+    EnderecoNaoEncontrado: 404,
+    PetNaoEncontrado: 404,
+    TelefoneJaCadastrado: 409,
+    TelefoneInvalido: 422,
+    ConsentimentoObrigatorio: 422,
+    # agenda
+    HorarioIndisponivel: 409,
+    ForaDaJanelaDeAgendamento: 422,
+    AgendamentoNaoEncontrado: 404,
+    ServicoNaoEncontrado: 404,
+    AgendamentoJaCancelado: 409,
+    AgendamentoNaoCancelavel: 409,
+    PetNaoPertenceAoCliente: 422,
+}
+
+
+def status_para(exc: ErroDeNegocio) -> int:
+    """Devolve o status HTTP da excecao subindo no MRO; sem mapeamento -> 400"""
+    for classe in type(exc).__mro__:
+        if classe in ERROS_PARA_STATUS:
+            return ERROS_PARA_STATUS[classe]
+    return 400

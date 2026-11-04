@@ -4,10 +4,14 @@ Este arquivo cria o app FastAPI e registra as rotas.
 """
 
 from contextlib import asynccontextmanager
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 from app.db import engine, Base
+from app.erros import ErroDeNegocio
+from app.erros_http import status_para
 from app.init_db import init_db
 from app.rotas import auth
+from app.rotas import clientes as rotas_clientes
 
 
 @asynccontextmanager
@@ -33,6 +37,16 @@ app = FastAPI(
 
 # Registra as rotas do painel
 app.include_router(auth.router)
+app.include_router(rotas_clientes.router)
+
+
+@app.exception_handler(ErroDeNegocio)
+async def tratar_erro_de_negocio(request: Request, exc: ErroDeNegocio):
+    """
+    Unico lugar que traduz excecao de negocio em status HTTP.
+    O mapeamento excecao -> status fica em app/erros_http.py (status_para).
+    """
+    return JSONResponse(status_code=status_para(exc), content={"detail": str(exc)})
 
 
 # Rota minima para verificar se a aplicacao esta funcionando
