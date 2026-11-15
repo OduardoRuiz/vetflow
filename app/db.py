@@ -14,6 +14,10 @@ engine = create_engine(
     config.database_url,
     connect_args={
         "check_same_thread": False,
+        # Espera ate 15 s por um lock em vez de falhar na hora com "database is
+        # locked" (webhook em segundo plano e painel gravando ao mesmo tempo).
+        # E o busy_timeout do sqlite3 do Python (o padrao seria 5 s).
+        "timeout": 15,
     },
 )
 

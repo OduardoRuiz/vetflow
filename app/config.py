@@ -24,11 +24,6 @@ class Config(BaseSettings):
         validate_default=True,
         description="Token para validar requisicoes do webhook (minimo 24 caracteres)"
     )
-    # Rota temporaria de diagnostico /webhook/captura (Etapa 4A). Desligada por padrao.
-    habilitar_captura: bool = Field(
-        default=False,
-        description="1 liga a rota /webhook/captura; 0 (padrao) deixa desligada"
-    )
     
     # Evolution API (WhatsApp)
     evolution_api_url: str = Field(
