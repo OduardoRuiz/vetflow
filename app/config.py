@@ -52,6 +52,10 @@ class Config(BaseSettings):
         default="",
         description="API Key do Mistral"
     )
+    llm_url: str = Field(
+        default="https://api.mistral.ai/v1",
+        description="URL base da API de chat no formato OpenAI (Mistral; Ollama: http://localhost:11434/v1)"
+    )
 
     # JWT (login do painel): se JWT_SEGREDO estiver vazio, o app nem sobe
     jwt_segredo: str = Field(

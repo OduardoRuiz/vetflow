@@ -1,10 +1,10 @@
 """
-Webhook da Evolution API: POST /webhook/evolution (Etapa 4B, modo "eco").
+Webhook da Evolution API: POST /webhook/evolution.
 
 A rota so valida o token, le o JSON e responde 200 na hora. O trabalho
-(interpretar, descartar repetida, gravar, responder) roda em segundo plano
-(BackgroundTasks) com uma sessao de banco propria. Na Etapa 5 o "eco" sera
-trocado pela IA; o resto do caminho fica igual.
+(interpretar, descartar repetida, gravar, decidir a resposta em
+whatsapp/conversa.py, enviar) roda em segundo plano (BackgroundTasks) com uma
+sessao de banco propria.
 """
 
 import json
@@ -16,13 +16,12 @@ from app import relogio
 from app.config import config
 from app.db import SessionLocal
 from app.servicos.mensagens import registrar_entrada, registrar_saida
-from app.whatsapp import cliente_evolution
-from app.whatsapp.payload import MensagemIgnorada, MensagemRecebida, interpretar_webhook
+from app.whatsapp import cliente_evolution, conversa
+from app.whatsapp.payload import MensagemIgnorada, interpretar_webhook
 
 router = APIRouter(prefix="/webhook", tags=["webhook"])
 
 LIMITE_BYTES = 1024 * 1024  # 1 MB (fotos trazem miniatura no JSON; a midia em si nao vem)
-RESPOSTA_MIDIA = "Por enquanto só entendo mensagens de texto 🙂"
 
 
 def token_valido(recebido: str | None, esperado: str) -> bool:
@@ -42,13 +41,6 @@ async def ler_corpo_limitado(request: Request, limite: int) -> bytes:
     return bytes(corpo)
 
 
-def montar_resposta_eco(mensagem: MensagemRecebida) -> str:
-    """Resposta temporaria da Etapa 4B: devolve o texto ou avisa que so entende texto."""
-    if mensagem.tipo == "texto":
-        return f"Eco: {mensagem.texto}"
-    return RESPOSTA_MIDIA
-
-
 def processar_webhook(payload: dict) -> None:
     """Roda em segundo plano: interpreta, grava a entrada, responde e grava a saida."""
     resultado = interpretar_webhook(payload)
@@ -57,11 +49,11 @@ def processar_webhook(payload: dict) -> None:
         return
 
     with SessionLocal() as db:
-        if not registrar_entrada(db, resultado.id_externo, resultado.telefone,
-                                 resultado.texto, relogio.agora_local()):
+        agora = relogio.agora_local()
+        if not registrar_entrada(db, resultado.id_externo, resultado.telefone, resultado.texto, agora):
             print("[webhook] ignorada: repetida")
             return
-        resposta = montar_resposta_eco(resultado)
+        resposta = conversa.responder_mensagem(db, resultado, agora)
         try:
             cliente_evolution.enviar_texto(resultado.telefone, resposta)
         except cliente_evolution.ErroEnvioWhatsApp as erro:

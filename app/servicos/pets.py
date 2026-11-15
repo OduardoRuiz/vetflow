@@ -9,6 +9,7 @@ from app.erros import ClienteNaoEncontrado, PetNaoEncontrado
 from app.models import Pets
 from app.schemas import PetAtualizacao, PetEntrada
 from app.servicos.clientes import obter_cliente
+from app.servicos.nomes import escolher_por_nome
 
 
 def _obter_pet_do_cliente(db: Session, pet_id: int, cliente_id: int) -> Pets:
@@ -37,6 +38,23 @@ def listar_pets(db: Session, cliente_id: int, incluir_inativos: bool = False) ->
     if not incluir_inativos:
         query = query.filter(Pets.ativo == 1)
     return query.order_by(Pets.nome).all()
+
+
+def buscar_pet_por_nome(db: Session, cliente_id: int, nome: str | None) -> Pets:
+    """
+    Pet ativo do cliente pelo nome digitado (regra em servicos/nomes.py).
+    Sem nome e com um unico pet ativo -> esse pet. Nenhum -> PetNaoEncontrado.
+    """
+    ativos = listar_pets(db, cliente_id)
+    if not nome:
+        if len(ativos) == 1:
+            return ativos[0]
+        raise PetNaoEncontrado("Informe o nome do pet." if ativos else "O tutor ainda nao tem pets cadastrados.")
+    pet = escolher_por_nome(ativos, nome, lambda p: p.nome)
+    if pet is None:
+        disponiveis = ", ".join(p.nome for p in ativos) or "nenhum"
+        raise PetNaoEncontrado(f"Pet '{nome}' nao encontrado. Pets do tutor: {disponiveis}.")
+    return pet
 
 
 def obter_pet(db: Session, pet_id: int, cliente_id: int) -> Pets:

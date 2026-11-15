@@ -400,3 +400,22 @@ def listar_agendamentos(
         query = query.filter(Agendamentos.status == status)
     linhas = query.order_by(Agendamentos.data_hora_inicio).limit(max(1, min(limite, 100))).all()
     return [_para_detalhe(linha) for linha in linhas]
+
+
+def listar_proximos_do_cliente(db: Session, cliente_id: int, agora: datetime, limite: int = 10) -> list[AgendamentoDetalhe]:
+    """
+    Agendamentos futuros do cliente que ainda valem (agendado ou confirmado),
+    do mais proximo para o mais distante. Usado pelo bot em "meus agendamentos".
+    """
+    linhas = (
+        _consulta_detalhe(db)
+        .filter(
+            Agendamentos.cliente_id == cliente_id,
+            Agendamentos.status.in_(("agendado", "confirmado")),
+            Agendamentos.data_hora_inicio >= agora.strftime(FORMATO_DATA_HORA),
+        )
+        .order_by(Agendamentos.data_hora_inicio)
+        .limit(limite)
+        .all()
+    )
+    return [_para_detalhe(linha) for linha in linhas]

@@ -37,6 +37,21 @@ def registrar_entrada(db: Session, id_externo: str, telefone: str, texto: str | 
     return True
 
 
+def ultimas_mensagens(db: Session, telefone: str, limite: int = 10) -> list[tuple[str, str]]:
+    """
+    As `limite` mensagens de texto mais recentes desse telefone, da mais antiga
+    para a mais nova, como (direcao, texto). Midias (texto None) ficam de fora.
+    """
+    linhas = (
+        db.query(MensagensLog.direcao, MensagensLog.texto)
+        .filter(MensagensLog.telefone == telefone, MensagensLog.texto.is_not(None))
+        .order_by(MensagensLog.id.desc())
+        .limit(limite)
+        .all()
+    )
+    return [(direcao, texto) for direcao, texto in reversed(linhas)]
+
+
 def registrar_saida(db: Session, telefone: str, texto: str, agora: datetime) -> None:
     """Grava a mensagem que o bot enviou (sem id externo)."""
     db.add(MensagensLog(

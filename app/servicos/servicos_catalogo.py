@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from app.erros import ServicoNaoEncontrado
 from app.models import Servicos
 from app.schemas import ServicoAtualizacao, ServicoEntrada
+from app.servicos.nomes import escolher_por_nome
 
 
 def criar_servico(db: Session, entrada: ServicoEntrada) -> Servicos:
@@ -32,6 +33,16 @@ def listar_servicos(db: Session, incluir_inativos: bool = False) -> list[Servico
     if not incluir_inativos:
         query = query.filter(Servicos.ativo == 1)
     return query.order_by(Servicos.nome).all()
+
+
+def buscar_servico_por_nome(db: Session, nome: str) -> Servicos:
+    """Servico ativo pelo nome digitado (regra em servicos/nomes.py); nenhum -> ServicoNaoEncontrado"""
+    ativos = listar_servicos(db)
+    servico = escolher_por_nome(ativos, nome, lambda s: s.nome)
+    if servico is None:
+        disponiveis = ", ".join(s.nome for s in ativos)
+        raise ServicoNaoEncontrado(f"Servico '{nome}' nao encontrado. Servicos: {disponiveis}.")
+    return servico
 
 
 def atualizar_servico(db: Session, servico_id: int, dados: ServicoAtualizacao) -> Servicos:

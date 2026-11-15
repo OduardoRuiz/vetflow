@@ -11,7 +11,7 @@ from sqlalchemy.orm import sessionmaker
 from app import relogio
 from app.main import app
 from app.models import MensagensLog
-from app.whatsapp import cliente_evolution, webhook
+from app.whatsapp import cliente_evolution, conversa, webhook
 from datetime import datetime
 
 TOKEN = "t" * 30
@@ -41,7 +41,14 @@ def enviados(engine, monkeypatch):
     monkeypatch.setattr(relogio, "agora_local", lambda: datetime(2026, 11, 15, 10, 30))
     lista = []
     monkeypatch.setattr(cliente_evolution, "enviar_texto", lambda tel, txt: lista.append((tel, txt)))
+    # Conversa falsa: estes testes cobrem o CAMINHO do webhook; a conversa
+    # de verdade (cadastro, IA, confirmacao) e testada em test_conversa.py
+    monkeypatch.setattr(conversa, "responder_mensagem", resposta_falsa)
     return lista
+
+
+def resposta_falsa(db, mensagem, agora):
+    return f"Eco: {mensagem.texto}" if mensagem.tipo == "texto" else conversa.RESPOSTA_MIDIA
 
 
 @pytest.fixture
@@ -128,8 +135,8 @@ def test_texto_responde_eco_e_grava_entrada_e_saida(client, enviados, db):
 
 def test_midia_responde_que_so_entende_texto(client, enviados, db):
     postar(client, payload(message={"audioMessage": {"seconds": 2}}, message_type="audioMessage"))
-    assert enviados == [(TEL, webhook.RESPOSTA_MIDIA)]
-    assert linhas(db) == [("entrada", TEL, None), ("saida", TEL, webhook.RESPOSTA_MIDIA)]
+    assert enviados == [(TEL, conversa.RESPOSTA_MIDIA)]
+    assert linhas(db) == [("entrada", TEL, None), ("saida", TEL, conversa.RESPOSTA_MIDIA)]
 
 
 def test_webhook_repetido_responde_uma_vez_so(client, enviados, db):
@@ -170,10 +177,14 @@ def test_terminal_nao_mostra_telefone_texto_nem_nome(client, capsys):
         assert proibido not in saida
 
 
-def test_montar_resposta_eco():
-    from app.whatsapp.payload import MensagemRecebida
-    assert webhook.montar_resposta_eco(MensagemRecebida("i", TEL, "texto", "oi")) == "Eco: oi"
-    assert webhook.montar_resposta_eco(MensagemRecebida("i", TEL, "midia")) == webhook.RESPOSTA_MIDIA
+def test_conversa_recebe_a_mensagem_interpretada_e_o_relogio(client, monkeypatch):
+    recebidos = []
+    monkeypatch.setattr(conversa, "responder_mensagem",
+                        lambda db, msg, agora: recebidos.append((msg, agora)) or "ok")
+    postar(client, payload("oi"))
+    (msg, agora), = recebidos
+    assert (msg.telefone, msg.texto, msg.id_externo) == (TEL, "oi", "ID-1")
+    assert agora == datetime(2026, 11, 15, 10, 30)
 
 
 def test_rota_de_captura_da_4a_nao_existe_mais(client):

@@ -63,6 +63,11 @@ def criar_cliente(db: Session, entrada: ClienteEntrada, agora: datetime) -> Clie
     return cliente
 
 
+def buscar_cliente_por_telefone(db: Session, telefone: str) -> Clientes | None:
+    """Cliente com esse telefone (ja normalizado), ou None se nao houver"""
+    return db.query(Clientes).filter(Clientes.telefone == telefone).first()
+
+
 def obter_cliente(db: Session, cliente_id: int) -> Clientes:
     """Busca o cliente pelo id; nao existe -> ClienteNaoEncontrado"""
     cliente = db.query(Clientes).filter(Clientes.id == cliente_id).first()

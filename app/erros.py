@@ -168,6 +168,12 @@ class VinculoEmUso(ErroDeNegocio):
         super().__init__(mensagem)
 
 
+class NomeAmbiguo(ErroDeNegocio):
+    """Levantada quando um nome (de servico ou pet) combina com mais de um cadastro"""
+    def __init__(self, mensagem: str = "Esse nome combina com mais de um cadastro."):
+        super().__init__(mensagem)
+
+
 class TransicaoInvalida(ErroDeNegocio):
     """Levantada quando a mudanca de status do agendamento nao e permitida"""
     def __init__(self, mensagem: str = "Essa transicao de status nao e permitida."):
