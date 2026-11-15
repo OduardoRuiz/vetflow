@@ -16,10 +16,18 @@ class Config(BaseSettings):
         description="Caminho para o banco de dados SQLite"
     )
     
-    # Webhook
+    # Webhook: o app nao sobe se WEBHOOK_TOKEN faltar ou for curto (o BaseSettings
+    # ja valida o padrao; validate_default=True fica so para deixar isso explicito)
     webhook_token: str = Field(
         default="",
-        description="Token para validar requisicoes do webhook"
+        min_length=24,
+        validate_default=True,
+        description="Token para validar requisicoes do webhook (minimo 24 caracteres)"
+    )
+    # Rota temporaria de diagnostico /webhook/captura (Etapa 4A). Desligada por padrao.
+    habilitar_captura: bool = Field(
+        default=False,
+        description="1 liga a rota /webhook/captura; 0 (padrao) deixa desligada"
     )
     
     # Evolution API (WhatsApp)
