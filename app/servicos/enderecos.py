@@ -43,6 +43,15 @@ def listar_enderecos(db: Session, cliente_id: int) -> list[Enderecos]:
     )
 
 
+def obter_endereco_padrao(db: Session, cliente_id: int) -> Enderecos | None:
+    """Endereco padrao do cliente (o usado nas entregas pelo bot), ou None"""
+    return (
+        db.query(Enderecos)
+        .filter(Enderecos.cliente_id == cliente_id, Enderecos.padrao == 1)
+        .first()
+    )
+
+
 def atualizar_endereco(
     db: Session,
     endereco_id: int,

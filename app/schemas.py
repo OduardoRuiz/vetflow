@@ -415,3 +415,164 @@ class AgendamentoDetalhe(BaseModel):
     status: str
     origem: str
     observacoes: str | None
+
+
+# ---------------- loja: produtos, pedidos, recorrencias, relatorios (Etapa 6) ----------------
+
+CategoriaProduto = Literal["racao", "areia", "higiene", "outro"]
+StatusPedido = Literal["pendente", "confirmado", "separando", "pronto", "entregue", "cancelado"]
+
+
+class ProdutoEntrada(BaseModel):
+    """Criacao de produto da loja"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    nome: TextoObrigatorio
+    categoria: CategoriaProduto
+    unidade: str | None = None             # "15 kg", "sache 85 g"
+    preco_centavos: int = Field(ge=0)
+    estoque: int = Field(default=0, ge=0)
+
+
+class ProdutoAtualizacao(BaseModel):
+    """Atualizacao de produto (inclusive ajuste de estoque); nome nao aceita null"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    nome: TextoObrigatorio | None = None
+    categoria: CategoriaProduto | None = None
+    unidade: str | None = None
+    preco_centavos: int | None = Field(default=None, ge=0)
+    estoque: int | None = Field(default=None, ge=0)
+
+    @field_validator("nome", "categoria", "preco_centavos", "estoque")
+    @classmethod
+    def nao_aceita_null(cls, valor):
+        if valor is None:
+            raise ValueError("Campo nao aceita null.")
+        return valor
+
+
+class ProdutoSaida(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    nome: str
+    categoria: str
+    unidade: str | None
+    preco_centavos: int
+    estoque: int
+    ativo: bool
+
+
+class ItemPedidoEntrada(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    produto_id: int
+    quantidade: int = Field(gt=0, le=99)
+
+
+class PedidoEntrada(BaseModel):
+    """Pedido feito pelo painel (a origem e fixa 'painel')"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    cliente_id: int
+    itens: list[ItemPedidoEntrada] = Field(min_length=1)
+    entrega_tipo: Literal["entrega", "retirada"]
+    endereco_id: int | None = None
+    observacoes: str | None = None
+
+
+class MudarStatusPedidoEntrada(BaseModel):
+    """Proximo status do pedido; 'cancelado' so pela rota de cancelar"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    status: Literal["confirmado", "separando", "pronto", "entregue"]
+
+
+class ItemPedidoSaida(BaseModel):
+    produto_id: int
+    produto_nome: str
+    quantidade: int
+    preco_unit_centavos: int
+
+
+class PedidoDetalhe(BaseModel):
+    """Pedido com nomes e itens, como sai para o painel"""
+
+    id: int
+    cliente_id: int
+    cliente_nome: str
+    recorrencia_id: int | None
+    entrega_tipo: str
+    endereco: str | None        # texto curto do endereco (so no painel, nunca em log)
+    status: str
+    origem: str
+    total_centavos: int
+    observacoes: str | None
+    criado_em: str
+    atualizado_em: str
+    itens: list[ItemPedidoSaida]
+
+
+class RecorrenciaDetalhe(BaseModel):
+    """Recompra recorrente com nomes, como sai para o painel e para o bot"""
+
+    id: int
+    cliente_id: int
+    cliente_nome: str
+    pet_nome: str | None
+    produto_id: int
+    produto_nome: str
+    produto_unidade: str | None
+    preco_unit_centavos: int
+    quantidade: int
+    intervalo_dias: int
+    proxima_data: str
+    entrega_tipo: str
+    endereco_id: int | None
+    ativa: bool
+
+
+class VendaPorProduto(BaseModel):
+    produto_nome: str
+    quantidade: int
+    total_centavos: int
+
+
+class VendaPorDia(BaseModel):
+    dia: str  # 'YYYY-MM-DD'
+    total_centavos: int
+
+
+class RelatorioVendas(BaseModel):
+    """Vendas no periodo (pedidos cancelados ficam de fora)"""
+
+    inicio: str
+    fim: str
+    total_centavos: int
+    pedidos: int
+    ticket_medio_centavos: int
+    por_produto: list[VendaPorProduto]
+    por_dia: list[VendaPorDia]
+
+
+class ResumoPainel(BaseModel):
+    """Numeros do topo do painel"""
+
+    agendamentos_hoje: int
+    pedidos_abertos: int
+    recorrencias_vencidas: int
+    vendas_mes_centavos: int
+    produtos_estoque_baixo: int
+
+
+class ResultadoLembretes(BaseModel):
+    """O que a rotina de recompra fez numa rodada"""
+
+    enviados: int
+    pulados: int
+    falhas: int

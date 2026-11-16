@@ -60,6 +60,12 @@ def test_envia_url_autorizacao_modelo_mensagens_e_ferramentas():
     assert corpo["temperature"] == llm.TEMPERATURA
 
 
+def test_forcar_ferramenta_manda_tool_choice_any():
+    t = transporte(ok_texto())
+    conversar(MENSAGENS, FERRAMENTAS, transporte=t, pausa=0, forcar_ferramenta=True)
+    assert json.loads(t.pedidos[0].content)["tool_choice"] == "any"
+
+
 def test_sem_ferramentas_nao_manda_tools():
     t = transporte(ok_texto())
     conversar(MENSAGENS, [], transporte=t, pausa=0)

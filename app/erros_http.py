@@ -15,7 +15,16 @@ from app.erros import (
     ConsentimentoObrigatorio,
     EmailJaCadastrado,
     EnderecoNaoEncontrado,
+    EnderecoObrigatorio,
     ErroDeNegocio,
+    EstoqueInsuficiente,
+    NomeAmbiguo,
+    PedidoInvalido,
+    PedidoJaCancelado,
+    PedidoNaoCancelavel,
+    PedidoNaoEncontrado,
+    ProdutoNaoEncontrado,
+    RecorrenciaNaoEncontrada,
     ExpedienteInvalido,
     ExpedienteNaoEncontrado,
     ExpedienteSobreposto,
@@ -64,6 +73,16 @@ ERROS_PARA_STATUS: dict[type[ErroDeNegocio], int] = {
     # usuarios do painel
     EmailJaCadastrado: 409,
     SenhaInvalida: 422,
+    # loja: produtos, pedidos e recorrencias
+    ProdutoNaoEncontrado: 404,
+    EstoqueInsuficiente: 409,
+    PedidoInvalido: 422,
+    EnderecoObrigatorio: 422,
+    PedidoNaoEncontrado: 404,
+    PedidoJaCancelado: 409,
+    PedidoNaoCancelavel: 409,
+    RecorrenciaNaoEncontrada: 404,
+    NomeAmbiguo: 422,
 }
 
 

@@ -1,0 +1,55 @@
+/*
+  Tokens do painel VetFlow (Tailwind CSS v4) - unico arquivo de estilo.
+  Paleta, fontes e sombras vem do ESTILO.md; os componentes usam SO estes
+  tokens via classes utilitarias (nada de hex solto no HTML/JS).
+  Compilar: tailwindcss -i src/index.css -o static/css/painel.css --minify
+*/
+@import "tailwindcss";
+
+/* Onde o Tailwind procura as classes usadas */
+@source "../static";
+
+/* "static": gera TODAS as variaveis, ate as usadas so no SVG da ilustracao */
+@theme static {
+  --color-turquesa: #17B8A8;
+  --color-petroleo: #08434F;
+  --color-tinta: #0D1B1E;
+  --color-coral: #FF7A59;
+  --color-gelo: #EEF6F3;
+  /* Degrade cinza dos personagens (ESTILO.md > ILUSTRACAO) */
+  --color-pelo-claro: #F4F4F4;
+  --color-pelo-escuro: #858585;
+
+  --font-titulo: "Archivo Black", Impact, sans-serif;
+  --font-texto: "DM Sans", sans-serif;
+
+  --shadow-solido: 4px 4px 0 #0D1B1E;
+  --shadow-solido-sm: 2px 2px 0 #0D1B1E;
+  --shadow-solido-turquesa: 4px 4px 0 #17B8A8;
+
+  /* Microinteracoes da ilustracao (orelha mexe, lingua balanca, vapor sobe) */
+  --animate-orelha: orelha 0.6s ease-out;
+  --animate-lingua: lingua 1.2s ease-in-out infinite;
+  --animate-vapor: vapor 2.4s ease-out infinite;
+
+  @keyframes orelha {
+    0%, 100% { transform: rotate(0deg); }
+    30% { transform: rotate(-12deg); }
+    60% { transform: rotate(6deg); }
+  }
+  @keyframes lingua {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(3px); }
+  }
+  @keyframes vapor {
+    0% { opacity: 0; transform: translateY(6px); }
+    40% { opacity: 1; }
+    100% { opacity: 0; transform: translateY(-10px); }
+  }
+}
+
+@layer base {
+  body {
+    @apply bg-gelo font-texto text-tinta antialiased;
+  }
+}

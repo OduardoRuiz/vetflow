@@ -84,8 +84,13 @@ def conversar(
     *,
     transporte: httpx.BaseTransport | None = None,
     pausa: float = PAUSA_ENTRE_TENTATIVAS,
+    forcar_ferramenta: bool = False,
 ) -> RespostaLLM:
-    """Chama POST {LLM_URL}/chat/completions e devolve a resposta interpretada."""
+    """
+    Chama POST {LLM_URL}/chat/completions e devolve a resposta interpretada.
+    forcar_ferramenta=True obriga o modelo a chamar alguma ferramenta
+    (tool_choice "any"), usado depois que a trava barrou um texto.
+    """
     url = f"{config.llm_url.rstrip('/')}/chat/completions"
     corpo = {
         "model": config.llm_modelo,
@@ -94,7 +99,7 @@ def conversar(
     }
     if ferramentas:
         corpo["tools"] = ferramentas
-        corpo["tool_choice"] = "auto"
+        corpo["tool_choice"] = "any" if forcar_ferramenta else "auto"
     cabecalhos = {"Authorization": f"Bearer {config.mistral_api_key}"} if config.mistral_api_key else {}
 
     ultimo_erro = ""

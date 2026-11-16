@@ -23,7 +23,7 @@ class LLMFalso:
         self.respostas = list(respostas)
         self.chamadas = []
 
-    def __call__(self, mensagens, ferramentas):
+    def __call__(self, mensagens, ferramentas, **opcoes):
         self.chamadas.append([dict(m) for m in mensagens])
         r = self.respostas.pop(0)
         if isinstance(r, Exception):
@@ -151,6 +151,13 @@ def test_historico_limitado_as_ultimas_mensagens(ctx):
     ("Thor cadastrado!", agente.AVISO_ACAO_FALSA),
     ("Responda somente sim ou não para eu cancelar.", agente.AVISO_CONFIRMACAO_FALSA),
     ("Ficou marcado para amanhã!", agente.AVISO_ACAO_FALSA),
+    # bug real: pedia licenca em loop em vez de chamar pedir_produto
+    ("Temos Tapete por R$ 69,90! 😊\n\nPosso prosseguir com o pedido?", agente.AVISO_CONFIRMACAO_FALSA),
+    ("Vou prosseguir com o pedido de entrega, ok?", agente.AVISO_CONFIRMACAO_FALSA),
+    ("Podemos seguir?", agente.AVISO_CONFIRMACAO_FALSA),
+    ("Posso  continuar com o agendamento?", agente.AVISO_CONFIRMACAO_FALSA),
+    ("Posso fechar o pedido?", agente.AVISO_CONFIRMACAO_FALSA),
+    ("Posso finalizar?", agente.AVISO_CONFIRMACAO_FALSA),
 ])
 def test_aviso_para_textos_que_fingem_acao(texto_llm, aviso):
     assert agente.aviso_para(texto_llm) == aviso
@@ -162,6 +169,9 @@ def test_aviso_para_textos_que_fingem_acao(texto_llm, aviso):
     "Você tem 1 agendamento: Banho do Rex (status agendado).",
     "Quer que eu cancele o banho de terça?",
     "Posso agendar um banho para o Rex. Que horário prefere?",
+    "Posso ajudar com mais alguma coisa?",
+    "Quer seguir com entrega ou retirada?",
+    "O veterinário aprovou continuar o tratamento.",   # "vou" dentro de "aprovou" nao conta
     "",
     None,
 ])
@@ -202,6 +212,83 @@ def test_montar_mensagens_junta_seguidas_do_mesmo_lado():
     assert m[1:] == [{"role": "user", "content": "oi\ntudo bem?"}]
 
 
+def test_montar_mensagens_esconde_resumos_do_sistema_do_llm():
+    """Bug real: o LLM copiava o formato dos resumos do codigo em vez de chamar a ferramenta."""
+    resumo = "Confirma o pedido?\n• 1x Golden\nResponda somente *sim* ou *não*."
+    m = montar_mensagens("S", [("entrada", "quero golden"), ("saida", resumo), ("entrada", "sim"),
+                               ("saida", "Pedido #1 feito! ✅")])
+    assert m[1:] == [{"role": "user", "content": "quero golden\nsim"},
+                     {"role": "assistant", "content": "Pedido #1 feito! ✅"}]
+
+
+def test_lembrete_da_rotina_tambem_fica_fora_do_historico():
+    lembrete = "Oi, Maria! Está na hora de repor...\nFaço o pedido? Responda somente *sim* ou *não*."
+    assert montar_mensagens("S", [("saida", lembrete), ("entrada", "oi")])[1:] == [{"role": "user", "content": "oi"}]
+
+
+def test_depois_de_barrar_a_proxima_chamada_obriga_ferramenta(ctx):
+    opcoes = []
+
+    class Espiao(LLMFalso):
+        def __call__(self, mensagens, ferramentas, **kw):
+            opcoes.append(kw)
+            return super().__call__(mensagens, ferramentas)
+
+    rodar(ctx, Espiao(texto("Confirma o pedido?"), texto("Qual produto você quer?")))
+    assert opcoes == [{}, {"forcar_ferramenta": True}]
+
+
 def test_montar_mensagens_descarta_resposta_do_bot_antes_do_tutor():
     m = montar_mensagens("S", [("saida", "Confirma?"), ("entrada", "oi")])
     assert m[1:] == [{"role": "user", "content": "oi"}]
+
+
+# ---------- numero do menu vira o pedido da opcao ----------
+
+def test_menu_tem_as_9_opcoes_numeradas():
+    assert "7) Comprar ração, areia e higiene" in MENU and "9) Meus pedidos" in MENU
+    assert MENU.startswith(agente.INICIO_MENU)
+
+
+@pytest.mark.parametrize("texto, esperado", [
+    ("7", "Quero comprar produtos. Quais vocês têm?"),
+    (" 9 ", "Quais são os meus pedidos da loja?"),
+    ("1)", "Quais serviços vocês têm e quanto custam?"),
+    ("9.", "Quais são os meus pedidos da loja?"),
+    ("0", None), ("10", None), ("²", None), ("7 areias", None), ("", None),
+])
+def test_opcao_do_menu(texto, esperado):
+    assert agente.opcao_do_menu(texto) == esperado
+
+
+def test_numero_logo_depois_do_menu_vira_a_opcao():
+    m = montar_mensagens("S", [("entrada", "oi"), ("saida", "Olá!\n" + MENU), ("entrada", "7")])
+    assert m[-1] == {"role": "user", "content": "Quero comprar produtos. Quais vocês têm?"}
+
+
+def test_numero_sem_menu_antes_fica_como_esta():
+    """'4' respondendo 'quantas unidades?' e quantidade, nao opcao do menu."""
+    m = montar_mensagens("S", [("entrada", "quero areia"), ("saida", "Quantas unidades?"), ("entrada", "4")])
+    assert m[-1] == {"role": "user", "content": "4"}
+
+
+def test_prompt_cita_meus_pedidos_e_nao_escolher_entrega():
+    texto = agente.montar_prompt_sistema("VetFlow", "Ana", datetime(2026, 11, 16, 9, 0))
+    assert "meus_pedidos" in texto and "nunca escolha pelo tutor" in texto
+
+
+def test_ferramentas_recebem_o_que_o_tutor_escreveu(ctx, monkeypatch):
+    """O agente injeta no Contexto as mensagens do tutor (e so as dele)."""
+    vistos = []
+    monkeypatch.setattr(agente, "executar_ferramenta",
+                        lambda nome, args, c: vistos.append(c.textos_tutor) or {"ok": True})
+    falso = LLMFalso(RespostaLLM(None, [ChamadaFerramenta("c1", "listar_servicos", {})], {}), texto("ok"))
+    rodar(ctx, falso, historico=[("entrada", "cep 01214000"), ("saida", "numero 999?"), ("entrada", "498")])
+    assert vistos == ["cep 01214000\n498"]
+
+
+def test_extras_vao_no_fim_das_mensagens(ctx):
+    falso = LLMFalso(texto("ok"))
+    responder(ctx, "Maria", "Clinica", [("entrada", "oi")], conversar=falso,
+              extras=[{"role": "user", "content": "[aviso do sistema] teste"}])
+    assert falso.chamadas[0][-1] == {"role": "user", "content": "[aviso do sistema] teste"}

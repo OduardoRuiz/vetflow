@@ -3,11 +3,11 @@ Rotas do painel para clientes (tutores), enderecos e pets — so o papel admin
 acessa (exigir_papel("admin") em todas). Aqui nao existe regra de negocio:
 cada rota chama um servico e devolve o resultado. Excecoes de negocio viram
 status HTTP no handler registrado em main.py (ERROS_PARA_STATUS abaixo e o
-unico lugar dessa traducao). A rota chama datetime.now() e passa "agora".
+unico lugar dessa traducao). A rota pega o relogio em relogio.agora_local() e passa "agora".
 Sem DELETE em nenhuma rota.
 """
 
-from datetime import datetime
+from app import relogio
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
@@ -45,7 +45,7 @@ Admin = Annotated[Usuarios, Depends(exigir_papel("admin"))]
 @router.post("/clientes", response_model=ClienteSaida, status_code=201)
 def rota_criar_cliente(entrada: ClienteEntrada, db: Session = Depends(get_db), admin: Admin = None):
     """Cria um cliente (tutor); exige consentimiento=true (LGPD)"""
-    return servico_clientes.criar_cliente(db, entrada, datetime.now())
+    return servico_clientes.criar_cliente(db, entrada, relogio.agora_local())
 
 
 @router.get("/clientes", response_model=list[ClienteSaida])

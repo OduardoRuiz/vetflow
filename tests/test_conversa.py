@@ -30,7 +30,7 @@ class LLMFalso:
         self.respostas = list(respostas)
         self.chamadas = 0
 
-    def __call__(self, mensagens, ferramentas):
+    def __call__(self, mensagens, ferramentas, **opcoes):
         self.chamadas += 1
         return self.respostas.pop(0)
 
@@ -177,7 +177,7 @@ def test_acao_fica_pendente_ate_o_sim(db, dados_basicos):
 def test_nao_descarta_a_acao(db, dados_basicos):
     tel = dados_basicos.cliente.telefone
     _pedir_agendamento(db, dados_basicos)
-    assert "não fiz nada" in enviar(db, tel, "não")
+    assert "não agendei" in enviar(db, tel, "não")
     assert db.query(Agendamentos).count() == 0 and etapa(db, tel) == "livre"
 
 

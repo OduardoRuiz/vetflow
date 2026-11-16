@@ -49,10 +49,12 @@ def ler_token(token: str, agora: datetime) -> dict:
     levantam CredenciaisInvalidas.
     """
     try:
-        # verify_exp desligado: a expiracao e conferida contra o parametro `agora`,
-        # nao contra o relogio da maquina
+        # verify_exp e verify_iat desligados: o tempo e conferido SO contra o
+        # parametro `agora`, nunca contra o relogio da maquina (o PyJWT recusaria
+        # um token com iat "no futuro" do relogio real)
         payload = jwt.decode(
-            token, config.jwt_segredo, algorithms=[ALGORITMO], options={"verify_exp": False}
+            token, config.jwt_segredo, algorithms=[ALGORITMO],
+            options={"verify_exp": False, "verify_iat": False},
         )
     except jwt.PyJWTError:
         raise CredenciaisInvalidas("Token invalido ou expirado.")

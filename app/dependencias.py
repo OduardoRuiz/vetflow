@@ -1,11 +1,11 @@
 """
 Dependencias HTTP de autenticacao e autorizacao do painel.
 Camada HTTP: le o token, chama seguranca/servicos e traduz o resultado em
-codigos HTTP (401 sem token/valido, 403 sem permissao). O datetime.now() vive
-só aqui; servicos/ e seguranca.py recebem `agora` por parametro.
+codigos HTTP (401 sem token/valido, 403 sem permissao). O relogio vem de
+app/relogio.agora_local(); servicos/ e seguranca.py recebem `agora` por parametro.
 """
 
-from datetime import datetime
+from app import relogio
 
 from fastapi import Depends, HTTPException
 from fastapi.security import OAuth2PasswordBearer
@@ -23,7 +23,7 @@ oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login")
 def usuario_atual(token: str = Depends(oauth2_scheme), db: Session = Depends(get_db)) -> Usuarios:
     """Valida o token Bearer e devolve o usuario logado (precisa estar ativo)"""
     try:
-        payload = ler_token(token, datetime.now())
+        payload = ler_token(token, relogio.agora_local())
     except CredenciaisInvalidas as exc:
         raise HTTPException(
             status_code=401,

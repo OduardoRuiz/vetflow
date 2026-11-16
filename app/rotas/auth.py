@@ -1,10 +1,10 @@
 """
 Rotas de autenticacao do painel: POST /auth/login (devolve o JWT) e
 GET /auth/eu (devolve o usuario logado). Sem cadastro publico.
-A rota chama datetime.now() e passa como `agora` para seguranca/servicos.
+A rota pega o relogio em app/relogio.agora_local() e passa como `agora` para seguranca/servicos.
 """
 
-from datetime import datetime
+from app import relogio
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.security import OAuth2PasswordRequestForm
@@ -31,7 +31,7 @@ def login(form: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get
         usuario = autenticar(db, form.username, form.password)
     except ErroDeNegocio as exc:
         raise HTTPException(status_code=401, detail=str(exc))
-    token = criar_token(usuario.id, usuario.papel, datetime.now())
+    token = criar_token(usuario.id, usuario.papel, relogio.agora_local())
     return LoginSaida(access_token=token, token_type="bearer")
 
 

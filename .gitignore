@@ -51,4 +51,8 @@ Thumbs.db
 # Capturas do webhook (Etapa 4A): contem telefones e nomes reais
 capturas/
 
+# CLI standalone do Tailwind (executavel de ~100 MB; o CSS gerado em static/css VAI para o Git)
+tailwindcss.exe
+tailwindcss-*
+
 CLAUDE.md

@@ -174,6 +174,54 @@ class NomeAmbiguo(ErroDeNegocio):
         super().__init__(mensagem)
 
 
+class ProdutoNaoEncontrado(ErroDeNegocio):
+    """Levantada quando o produto nao existe (ou esta inativo, quando a regra exige ativo)"""
+    def __init__(self, mensagem: str = "Produto nao encontrado."):
+        super().__init__(mensagem)
+
+
+class EstoqueInsuficiente(ErroDeNegocio):
+    """Levantada quando nao ha estoque para a quantidade pedida"""
+    def __init__(self, mensagem: str = "Estoque insuficiente para esse pedido."):
+        super().__init__(mensagem)
+
+
+class PedidoInvalido(ErroDeNegocio):
+    """Levantada quando o pedido nao tem itens ou repete o mesmo produto"""
+    def __init__(self, mensagem: str = "Pedido invalido."):
+        super().__init__(mensagem)
+
+
+class EnderecoObrigatorio(ErroDeNegocio):
+    """Levantada quando a entrega e pedida sem endereco do cliente"""
+    def __init__(self, mensagem: str = "Para entrega e preciso um endereco cadastrado."):
+        super().__init__(mensagem)
+
+
+class PedidoNaoEncontrado(ErroDeNegocio):
+    """Levantada quando o pedido nao existe (ou nao e do cliente informado)"""
+    def __init__(self, mensagem: str = "Pedido nao encontrado."):
+        super().__init__(mensagem)
+
+
+class PedidoJaCancelado(ErroDeNegocio):
+    """Levantada quando se tenta cancelar ou mudar um pedido ja cancelado"""
+    def __init__(self, mensagem: str = "Este pedido ja esta cancelado."):
+        super().__init__(mensagem)
+
+
+class PedidoNaoCancelavel(ErroDeNegocio):
+    """Levantada quando o pedido ja foi entregue e nao pode ser cancelado"""
+    def __init__(self, mensagem: str = "Pedido entregue nao pode ser cancelado."):
+        super().__init__(mensagem)
+
+
+class RecorrenciaNaoEncontrada(ErroDeNegocio):
+    """Levantada quando a recorrencia nao existe (ou nao e do cliente informado)"""
+    def __init__(self, mensagem: str = "Recompra nao encontrada."):
+        super().__init__(mensagem)
+
+
 class TransicaoInvalida(ErroDeNegocio):
     """Levantada quando a mudanca de status do agendamento nao e permitida"""
     def __init__(self, mensagem: str = "Essa transicao de status nao e permitida."):

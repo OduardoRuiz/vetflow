@@ -31,6 +31,20 @@ SCHEMA_PATH = os.path.join(
 )
 
 
+@pytest.fixture(autouse=True)
+def sem_agendador(monkeypatch):
+    """Os testes nunca ligam o agendador real (a rotina e testada chamando a funcao)."""
+    from app.config import config
+    monkeypatch.setattr(config, "agendador_ativo", False)
+
+
+@pytest.fixture(autouse=True)
+def sem_brasilapi(monkeypatch):
+    """Testes nunca consultam a BrasilAPI real: por padrao o CEP 'nao da' (remediacao)."""
+    from app import cep
+    monkeypatch.setattr(cep, "consultar_cep", lambda *a, **k: None)
+
+
 @pytest.fixture
 def engine():
     """
@@ -130,3 +144,25 @@ def dados_basicos(db):
         veterinario=veterinario,
         esteticista=esteticista,
     )
+
+
+@pytest.fixture
+def loja(db, dados_basicos):
+    """
+    Produtos de exemplo (racao com estoque 10, areia com estoque 2, xampu sem
+    estoque) e um endereco padrao para o cliente dos dados_basicos.
+    """
+    from app.models import Enderecos, Produtos
+
+    racao = Produtos(nome="Golden Fórmula Adultos", categoria="racao", unidade="15 kg",
+                     preco_centavos=18990, estoque=10)
+    areia = Produtos(nome="Areia Pipicat Classic", categoria="areia", unidade="4 kg",
+                     preco_centavos=2490, estoque=2)
+    xampu = Produtos(nome="Shampoo Sanol Dog", categoria="higiene", unidade="500 ml",
+                     preco_centavos=1990, estoque=0)
+    endereco = Enderecos(cliente_id=dados_basicos.cliente.id, rua="Rua das Flores", numero="123",
+                         bairro="Centro", cidade="Sao Paulo", uf="SP", padrao=1)
+    db.add_all([racao, areia, xampu, endereco])
+    db.commit()
+    return SimpleNamespace(racao=racao, areia=areia, xampu=xampu, endereco=endereco,
+                           cliente=dados_basicos.cliente, pet=dados_basicos.pet)

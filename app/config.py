@@ -52,9 +52,22 @@ class Config(BaseSettings):
         default="",
         description="API Key do Mistral"
     )
+    # Rotina diaria da recompra (APScheduler dentro do app)
+    agendador_ativo: bool = Field(
+        default=True,
+        description="Liga a rotina diaria de lembretes de recompra"
+    )
+    agendador_hora: int = Field(
+        default=12, ge=0, le=23,
+        description="Hora do dia em que a rotina de recompra roda"
+    )
     llm_url: str = Field(
         default="https://api.mistral.ai/v1",
         description="URL base da API de chat no formato OpenAI (Mistral; Ollama: http://localhost:11434/v1)"
+    )
+    cep_api_url: str = Field(
+        default="https://brasilapi.com.br/api/cep/v1",
+        description="Consulta de CEP (BrasilAPI); o CEP vai no fim da URL"
     )
 
     # JWT (login do painel): se JWT_SEGREDO estiver vazio, o app nem sobe

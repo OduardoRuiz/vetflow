@@ -1,53 +1,114 @@
 # VetFlow
 
-Assistente de WhatsApp com IA para clinicas veterinarias e pet shops.
+Assistente de WhatsApp com IA para clínicas veterinárias e pet shops.
+Projeto final do Senac (apresentação em 10/12/2026).
 
-## Requisitos
+O tutor conversa pelo WhatsApp e o bot:
+- cadastra o tutor (com consentimento LGPD) e os pets;
+- mostra serviços, preços e horários livres; agenda e cancela;
+- vende produtos da loja (ração, areia, higiene) com entrega ou retirada;
+- cadastra o endereço de entrega pelo CEP (BrasilAPI);
+- cria recompras automáticas e lembra o tutor na data (ele responde "sim" para pedir);
+- respeita o opt-out: "parar" desliga os lembretes e "voltar" religa.
 
-- Python 3.12
+A equipe usa o **painel** (login com papéis `admin`, `atendente`, `veterinario`):
+clientes, pets, catálogo, expediente, agenda, pedidos, produtos, recompras e relatório de vendas.
 
-## Como rodar o servidor
+O bot **não recebe pagamentos**. Toda ação que grava (agendar, pedir, cancelar...)
+só acontece depois de um "sim" do tutor.
+
+## Tecnologias
+
+- Python 3.12, FastAPI, Pydantic v2, SQLAlchemy 2.0 + SQLite (WAL)
+- APScheduler (lembretes de recompra, uma vez por dia)
+- Evolution API v2 (Docker) como gateway do WhatsApp, via webhook
+- LLM com tool calling no formato OpenAI (hoje Mistral `mistral-small-latest`;
+  troca-se por `.env`, inclusive para Ollama local)
+- Painel em HTML + JavaScript puro + Tailwind CSS v4
+- pytest
+
+## Como rodar (Windows)
 
 ```bash
-# Criar ambiente virtual
+# 1. Ambiente virtual e dependências
 python -m venv .venv
-
-# Ativar ambiente virtual (Windows)
 .venv\Scripts\activate
-
-# Ativar ambiente virtual (Linux/Mac)
-source .venv/bin/activate
-
-# Instalar dependencias
 pip install -r requirements.txt
 
-# Inicializar o banco de dados
-python -c "from app.init_db import init_db; init_db()"
+# 2. Configuração: copie o exemplo e preencha os valores
+copy .env.example .env
 
-# Rodar o servidor
-uvicorn app.main:app --reload
+# 3. Banco de dados (cria as tabelas a partir do schema.sql)
+python -m app.init_db
+
+# 4. Primeiro usuário admin do painel (a senha não aparece na tela)
+python -m app.criar_admin
+
+# 5. Servidor (1 worker só: cada processo teria o seu agendador)
+python -m uvicorn app.main:app --reload
 ```
 
-## Acessar a aplicacao
+- Painel: http://localhost:8000/painel (a raiz `/` redireciona para lá)
+- Documentação da API (Swagger): http://localhost:8000/docs
 
-- Servidor: http://localhost:8000
-- Documentacao (Swagger): http://localhost:8000/docs
-- Documentacao (ReDoc): http://localhost:8000/redoc
+### Variáveis do `.env`
 
-## Estrutura do projeto
+Veja os comentários em `.env.example`. As principais:
+
+| Variável | Para quê |
+|---|---|
+| `DATABASE_URL` | Caminho do banco SQLite |
+| `JWT_SEGREDO` | Assina o login do painel (32+ caracteres) |
+| `WEBHOOK_TOKEN` | Token que a Evolution manda no webhook (24+ caracteres) |
+| `EVOLUTION_API_URL`, `EVOLUTION_API_KEY`, `EVOLUTION_INSTANCIA_NOME` | Envio de mensagens pelo WhatsApp |
+| `LLM_PROVEDOR`, `LLM_URL`, `LLM_MODELO`, `MISTRAL_API_KEY` | IA |
+| `CEP_API_URL` | Consulta de CEP (BrasilAPI, sem chave) |
+| `AGENDADOR_ATIVO`, `AGENDADOR_HORA` | Lembretes de recompra (padrão: 12h) |
+
+Segredos ficam **só** no `.env`, que não vai para o git.
+
+### WhatsApp em desenvolvimento
+
+- Webhook: `POST /webhook/evolution`, com o token no cabeçalho `apikey`.
+- Na Evolution: só o evento `MESSAGES_UPSERT`, "by events" e base64 desligados.
+- O FastAPI roda no PC e fica exposto por um túnel (cloudflared). O endereço
+  muda a cada reinício do túnel, e o webhook precisa ser atualizado.
+
+## Testes
+
+```bash
+pytest -q
+```
+
+Não precisam do servidor, do WhatsApp nem da IA (usam banco em memória e fakes).
+Hoje são 538 testes.
+
+## Estrutura
 
 ```
 app/
-  main.py          # FastAPI e rotas
-  config.py        # Configuracoes do .env
-  db.py            # Conexao com SQLite
-  models.py        # Modelos do banco
-  erros.py         # Excecoes de negocio
-  init_db.py       # Inicializacao do banco
-  servicos/        # Regras de negocio
-  rotas/           # Endpoints HTTP
-  whatsapp/        # Webhook e WhatsApp
-  ia/              # Ferramentas e agente de IA
-static/            # Painel (HTML/JS)
-tests/            # Testes
+  main.py            # cria o FastAPI, registra as rotas e serve o painel
+  config.py          # configurações lidas do .env
+  db.py              # conexão com o SQLite
+  models.py          # tabelas (refletem o schema.sql)
+  schemas.py         # entradas e saídas validadas (Pydantic)
+  erros.py           # erros de negócio (ErroDeNegocio)
+  erros_http.py      # tradução dos erros de negócio para HTTP
+  relogio.py         # "agora" no fuso local (único relógio do sistema)
+  cep.py             # consulta de CEP na BrasilAPI
+  agendador.py       # APScheduler: lembretes de recompra
+  init_db.py         # cria o banco a partir do schema.sql
+  criar_admin.py     # cria o primeiro admin do painel
+  servicos/          # REGRAS DE NEGÓCIO (agenda, pedidos, recompras...)
+  rotas/             # endpoints do painel
+  whatsapp/          # webhook, envio, conversa e lembretes
+  ia/                # LLM, ferramentas e agente
+static/              # painel (index.html e js/painel.js)
+src/index.css        # tokens do Tailwind (@theme)
+schema.sql           # fonte da verdade do banco
+tests/               # testes (pytest)
 ```
+
+Regra principal: a regra de negócio fica só em `servicos/`. O painel e a IA
+chamam os mesmos serviços. A IA só conversa e escolhe ferramentas; quem
+consulta, confere e grava é o código Python.

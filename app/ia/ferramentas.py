@@ -10,43 +10,40 @@ codigo (servicos/nomes.py).
 
 Leitura (rodam na hora): listar_servicos, listar_pets, ver_horarios_livres,
 meus_agendamentos.
-Acao (gravam): agendar, cancelar_agendamento, cadastrar_pet. Elas NAO gravam
+Acao (gravam): agendar, cancelar_agendamento, cadastrar_pet. As ferramentas
+da loja (produtos, pedidos, recompra, endereco) ficam em ferramentas_loja.py
+e entram nas mesmas listas FERRAMENTAS e DEFINICOES. As de acao NAO gravam
 aqui: devolvem a acao pendente (com os ids resolvidos pelo codigo) e um
 resumo montado pelo codigo; so depois do "sim" executar_acao() grava.
 """
 
-from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
-from sqlalchemy.orm import Session
+from pydantic import Field, ValidationError
 
 from app.constantes import FORMATO_DATA_HORA
 from app.erros import AgendamentoNaoEncontrado, ErroDeNegocio, HorarioIndisponivel, NomeAmbiguo
+from app.ia import ferramentas_loja
+from app.ia.comum import (  # noqa: F401  (reexportados: agente e testes importam daqui)
+    DIAS_SEMANA,
+    PEDIDO_SIM_NAO,
+    ArgsBase,
+    Contexto,
+    formatar_quando,
+    formatar_reais,
+)
 from app.schemas import PetEntrada
 from app.servicos import agenda, pets, servicos_catalogo
 from app.servicos.nomes import normalizar_nome
 
-DIAS_SEMANA = ["segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo"]
-PEDIDO_SIM_NAO = "Responda somente *sim* ou *não*."
 PORTES = {"pequeno": "pequeno", "medio": "médio", "grande": "grande"}
 ESPECIES = {"cao": "cão", "gato": "gato", "outro": "outro"}
 PADRAO_DATA_HORA = r"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$"  # 'YYYY-MM-DD HH:MM'
 
-
-@dataclass(frozen=True)
-class Contexto:
-    """O que o codigo injeta em toda ferramenta (nunca vem do LLM)."""
-    db: Session
-    cliente_id: int
-    agora: datetime
-
-
 # ---------- argumentos que o LLM pode mandar (so nomes e datas) ----------
 
-class _Args(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+_Args = ArgsBase
 
 
 class ArgsVazio(_Args):
@@ -85,19 +82,6 @@ class PendenteAgendar(_Args):
 
 class PendenteCancelar(_Args):
     agendamento_id: int
-
-
-# ---------- formatacao (so texto, sem regra de negocio) ----------
-
-def formatar_quando(inicio: str) -> str:
-    """'2026-11-17 10:00' -> 'terça, 17/11 às 10:00'"""
-    momento = datetime.strptime(inicio, FORMATO_DATA_HORA)
-    return f"{DIAS_SEMANA[momento.weekday()]}, {momento:%d/%m} às {momento:%H:%M}"
-
-
-def formatar_reais(centavos: int) -> str:
-    """15000 -> 'R$ 150,00'"""
-    return f"R$ {centavos // 100},{centavos % 100:02d}"
 
 
 # ---------- ferramentas de leitura ----------
@@ -199,6 +183,7 @@ FERRAMENTAS = {
     "agendar": (ArgsAgendar, _preparar_agendar),
     "cancelar_agendamento": (ArgsCancelar, _preparar_cancelar),
     "cadastrar_pet": (ArgsCadastrarPet, _preparar_cadastrar_pet),
+    **ferramentas_loja.FERRAMENTAS_LOJA,  # produtos, pedidos, recompra e endereco
 }
 
 
@@ -224,6 +209,8 @@ def executar_ferramenta(nome: str, argumentos: dict, ctx: Contexto) -> dict:
 def executar_acao(pendente: dict, ctx: Contexto) -> str:
     """Grava a acao confirmada pelo tutor chamando o servico. Devolve o texto para o tutor."""
     acao = pendente.get("acao")
+    if acao in ferramentas_loja.ACOES_LOJA:
+        return ferramentas_loja.executar_acao_loja(pendente, ctx)
     try:
         if acao == "agendar":
             args = PendenteAgendar.model_validate(pendente.get("args"))
@@ -296,4 +283,5 @@ DEFINICOES = [
          "porte": {"type": "string", "enum": ["pequeno", "medio", "grande"]}},
         ["nome", "especie"],
     ),
+    *ferramentas_loja.DEFINICOES_LOJA,
 ]
