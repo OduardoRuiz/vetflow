@@ -322,3 +322,28 @@ def test_cadastrar_pet_invalido(ctx, args):
 def test_pendente_invalida_nao_grava(db, ctx, pendente):
     assert "Não consegui concluir" in executar_acao(pendente, ctx)
     assert db.query(Agendamentos).count() == 0
+
+
+# ---------- informacoes_clinica (leitura do arquivo app/dados/clinica.md) ----------
+
+def test_informacoes_clinica_traz_o_texto_e_o_aviso(ctx):
+    r = executar_ferramenta("informacoes_clinica", {}, ctx)
+    assert r["ok"] is True
+    assert "Avenida Duque de Caxias, 925" in r["informacoes"]
+    assert "nao tem essa informacao" in r["mensagem"]
+
+
+def test_informacoes_clinica_recusa_argumento(ctx):
+    r = executar_ferramenta("informacoes_clinica", {"cliente_id": 99}, ctx)
+    assert r["ok"] is False and "informacoes" not in r
+
+
+def test_informacoes_clinica_sem_arquivo_vira_ok_false(ctx, monkeypatch):
+    from app.erros import InformacoesClinicaIndisponiveis
+    from app.servicos import clinica
+
+    def falha():
+        raise InformacoesClinicaIndisponiveis()
+    monkeypatch.setattr(clinica, "ler_informacoes_clinica", falha)
+    r = executar_ferramenta("informacoes_clinica", {}, ctx)
+    assert r == {"ok": False, "mensagem": "As informacoes da clinica nao estao disponiveis agora."}

@@ -245,8 +245,9 @@ def test_montar_mensagens_descarta_resposta_do_bot_antes_do_tutor():
 
 # ---------- numero do menu vira o pedido da opcao ----------
 
-def test_menu_tem_as_9_opcoes_numeradas():
+def test_menu_tem_as_10_opcoes_numeradas():
     assert "7) Comprar ração, areia e higiene" in MENU and "9) Meus pedidos" in MENU
+    assert "10) Endereço, horário e contato da clínica" in MENU
     assert MENU.startswith(agente.INICIO_MENU)
 
 
@@ -255,7 +256,8 @@ def test_menu_tem_as_9_opcoes_numeradas():
     (" 9 ", "Quais são os meus pedidos da loja?"),
     ("1)", "Quais serviços vocês têm e quanto custam?"),
     ("9.", "Quais são os meus pedidos da loja?"),
-    ("0", None), ("10", None), ("²", None), ("7 areias", None), ("", None),
+    ("10", "Qual o endereço, o horário de funcionamento e o contato da clínica?"),
+    ("0", None), ("11", None), ("²", None), ("7 areias", None), ("", None),
 ])
 def test_opcao_do_menu(texto, esperado):
     assert agente.opcao_do_menu(texto) == esperado
@@ -275,6 +277,13 @@ def test_numero_sem_menu_antes_fica_como_esta():
 def test_prompt_cita_meus_pedidos_e_nao_escolher_entrega():
     texto = agente.montar_prompt_sistema("VetFlow", "Ana", datetime(2026, 11, 16, 9, 0))
     assert "meus_pedidos" in texto and "nunca escolha pelo tutor" in texto
+
+
+def test_prompt_manda_usar_informacoes_clinica_e_pronto_socorro_na_emergencia():
+    texto = agente.montar_prompt_sistema("VetFlow", "Ana", datetime(2026, 11, 16, 9, 0))
+    assert "use informacoes_clinica" in texto and "diga que não tem essa informação" in texto
+    assert "pronto-socorro veterinário 24h" in texto and "sem indicar nenhum" in texto
+    assert "procurar a clínica" not in texto
 
 
 def test_ferramentas_recebem_o_que_o_tutor_escreveu(ctx, monkeypatch):

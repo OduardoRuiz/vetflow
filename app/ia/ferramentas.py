@@ -9,7 +9,7 @@ id "lembrado" pelo modelo seria um chute. Quem transforma nome em id e o
 codigo (servicos/nomes.py).
 
 Leitura (rodam na hora): listar_servicos, listar_pets, ver_horarios_livres,
-meus_agendamentos.
+meus_agendamentos, informacoes_clinica.
 Acao (gravam): agendar, cancelar_agendamento, cadastrar_pet. As ferramentas
 da loja (produtos, pedidos, recompra, endereco) ficam em ferramentas_loja.py
 e entram nas mesmas listas FERRAMENTAS e DEFINICOES. As de acao NAO gravam
@@ -34,7 +34,7 @@ from app.ia.comum import (  # noqa: F401  (reexportados: agente e testes importa
     formatar_reais,
 )
 from app.schemas import PetEntrada
-from app.servicos import agenda, pets, servicos_catalogo
+from app.servicos import agenda, clinica, pets, servicos_catalogo
 from app.servicos.nomes import normalizar_nome
 
 PORTES = {"pequeno": "pequeno", "medio": "médio", "grande": "grande"}
@@ -120,6 +120,13 @@ def _meus_agendamentos(ctx: Contexto, args: ArgsVazio) -> dict:
     return {"ok": True, "dados": dados}
 
 
+AVISO_SO_O_TEXTO = "Responda so com o que esta aqui. Se a resposta nao estiver, diga que nao tem essa informacao."
+
+
+def _informacoes_clinica(ctx: Contexto, args: ArgsVazio) -> dict:
+    return {"ok": True, "informacoes": clinica.ler_informacoes_clinica(), "mensagem": AVISO_SO_O_TEXTO}
+
+
 # ---------- ferramentas de acao: so PREPARAM (resolvem nomes, validam e resumem) ----------
 
 def _preparar_agendar(ctx: Contexto, args: ArgsAgendar) -> dict:
@@ -180,6 +187,7 @@ FERRAMENTAS = {
     "listar_pets": (ArgsVazio, _listar_pets),
     "ver_horarios_livres": (ArgsHorarios, _ver_horarios_livres),
     "meus_agendamentos": (ArgsVazio, _meus_agendamentos),
+    "informacoes_clinica": (ArgsVazio, _informacoes_clinica),
     "agendar": (ArgsAgendar, _preparar_agendar),
     "cancelar_agendamento": (ArgsCancelar, _preparar_cancelar),
     "cadastrar_pet": (ArgsCadastrarPet, _preparar_cadastrar_pet),
@@ -263,6 +271,12 @@ DEFINICOES = [
         ["servico", "data"],
     ),
     _definicao("meus_agendamentos", "Lista os próximos agendamentos do tutor.", {}, []),
+    _definicao(
+        "informacoes_clinica",
+        "Informações da clínica: endereço, horário de funcionamento, contato, emergências, "
+        "pagamento, entrega, estacionamento, acessibilidade e perguntas frequentes.",
+        {}, [],
+    ),
     _definicao(
         "agendar",
         "Propõe um agendamento. O sistema mostra o resumo e pede a confirmação ao tutor; não peça você.",

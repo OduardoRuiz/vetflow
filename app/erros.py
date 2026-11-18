@@ -226,3 +226,9 @@ class TransicaoInvalida(ErroDeNegocio):
     """Levantada quando a mudanca de status do agendamento nao e permitida"""
     def __init__(self, mensagem: str = "Essa transicao de status nao e permitida."):
         super().__init__(mensagem)
+
+
+class InformacoesClinicaIndisponiveis(ErroDeNegocio):
+    """Levantada quando o arquivo com as informacoes da clinica falta ou esta vazio"""
+    def __init__(self, mensagem: str = "As informacoes da clinica nao estao disponiveis agora."):
+        super().__init__(mensagem)
