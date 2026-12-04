@@ -17,6 +17,18 @@ clientes, pets, catálogo, expediente, agenda, pedidos, produtos, recompras e re
 O bot **não recebe pagamentos**. Toda ação que grava (agendar, pedir, cancelar...)
 só acontece depois de um "sim" do tutor.
 
+## Como a IA é controlada
+
+A IA só conversa e escolhe ferramentas; quem consulta, confere e grava é o código.
+Como o modelo às vezes inventa dados, o código tem travas:
+
+- a IA fala por nomes ("banho", "Thor") e data/hora, nunca por ids; o código descobre o id;
+- os resumos de confirmação são montados pelo código, e só um "sim" grava;
+- se a IA fingir uma ação ("Cancelado!") sem chamar a ferramenta, o texto é barrado;
+- nome, porte, espécie, número do endereço e horário só valem se o tutor escreveu isso;
+- pet com o mesmo nome do mesmo tutor não é cadastrado duas vezes;
+- o endereço e o telefone nunca vão para a IA.
+
 ## Tecnologias
 
 - Python 3.12, FastAPI, Pydantic v2, SQLAlchemy 2.0 + SQLite (WAL)
@@ -81,7 +93,28 @@ pytest -q
 ```
 
 Não precisam do servidor, do WhatsApp nem da IA (usam banco em memória e fakes).
-Hoje são 538 testes.
+Hoje são 700 testes.
+
+## Testes de carga
+
+A pasta `teste/carga/` tem o script que simula vários tutores conversando ao mesmo
+tempo (IA real, Evolution falsa, cópia do banco). Relatório completo, resultados e
+backlog em `teste/carga/teste_de_estresse.md`.
+
+```bash
+python teste/carga/estresse.py --tutores 10 --dois-dias --sim-solto
+```
+
+Resumo (IA real, uma rodada de cada): 10, 20 e 25 tutores simultâneos fecharam
+o agendamento sem perder mensagem; com 30 a fila de conexões do banco (15) estourou.
+Teto de trabalho sugerido: cerca de 20 conversas ao mesmo tempo. Nenhum agendamento
+duplicado em nenhuma rodada. O teste foi feito num PC; não vale automaticamente
+para outro servidor (ex.: TV box).
+
+## Estado do projeto
+
+Etapas concluídas: base, agenda, painel, WhatsApp (webhook), IA com ferramentas,
+loja e recompra, ajustes depois do teste no WhatsApp real.
 
 ## Estrutura
 
@@ -107,6 +140,7 @@ static/              # painel (index.html e js/painel.js)
 src/index.css        # tokens do Tailwind (@theme)
 schema.sql           # fonte da verdade do banco
 tests/               # testes (pytest)
+teste/carga/         # teste de carga/estresse e relatório
 ```
 
 Regra principal: a regra de negócio fica só em `servicos/`. O painel e a IA
