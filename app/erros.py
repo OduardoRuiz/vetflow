@@ -114,6 +114,14 @@ class PetNaoEncontrado(ErroDeNegocio):
         super().__init__(mensagem)
 
 
+class PetJaCadastrado(ErroDeNegocio):
+    """Levantada quando o cliente ja tem um pet ativo com esse nome"""
+    def __init__(self, nome: str = ""):
+        self.nome = nome
+        super().__init__(f"Ja existe um pet chamado {nome} para este tutor." if nome
+                         else "Ja existe um pet com esse nome para este tutor.")
+
+
 class ProfissionalNaoEncontrado(ErroDeNegocio):
     """Levantada quando o profissional nao existe (ou esta inativo, quando a regra exige ativo)"""
     def __init__(self, mensagem: str = "Profissional nao encontrado."):

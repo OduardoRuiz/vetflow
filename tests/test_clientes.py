@@ -294,3 +294,26 @@ def test_atendente_403_em_clientes_enderecos_e_pets(client, db, headers_admin, h
                        json=_dados_endereco()).status_code == 403
     assert client.post(f"/clientes/{c['id']}/pets", headers=headers_atendente,
                        json={"nome": "Rex", "especie": "cao"}).status_code == 403
+
+
+def test_pet_repetido_do_mesmo_tutor_409(client, headers_admin):
+    """Bug real (WhatsApp): o mesmo pet foi cadastrado duas vezes e o bot nao sabia qual usar."""
+    c1 = _criar_cliente(client, headers_admin).json()
+    c2 = _criar_cliente(client, headers_admin, nome="Joao", telefone="11888880000", email="j@exemplo.com").json()
+    assert client.post(f"/clientes/{c1['id']}/pets", headers=headers_admin,
+                       json={"nome": "Rex", "especie": "cao"}).status_code == 201
+    for nome in ("Rex", "rex", "  REX "):
+        assert client.post(f"/clientes/{c1['id']}/pets", headers=headers_admin,
+                           json={"nome": nome, "especie": "cao"}).status_code == 409
+    assert len(client.get(f"/clientes/{c1['id']}/pets", headers=headers_admin).json()) == 1
+    # outro tutor pode ter um Rex
+    assert client.post(f"/clientes/{c2['id']}/pets", headers=headers_admin,
+                       json={"nome": "Rex", "especie": "cao"}).status_code == 201
+
+
+def test_pet_desativado_libera_o_nome(client, headers_admin):
+    c = _criar_cliente(client, headers_admin).json()
+    pet = client.post(f"/clientes/{c['id']}/pets", headers=headers_admin, json={"nome": "Rex", "especie": "cao"}).json()
+    client.post(f"/pets/{pet['id']}/desativar?cliente_id={c['id']}", headers=headers_admin)
+    assert client.post(f"/clientes/{c['id']}/pets", headers=headers_admin,
+                       json={"nome": "Rex", "especie": "cao"}).status_code == 201

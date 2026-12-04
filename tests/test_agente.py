@@ -199,6 +199,49 @@ def test_llm_insistindo_em_mentir_cai_no_menu_e_nunca_chega_ao_tutor(ctx):
     assert r.texto == MENU and r.pendente is None
 
 
+@pytest.mark.parametrize("texto_llm", [
+    "Vou verificar os horários. (Hoje é 2026-12-03, quinta-feira).",   # o bug real
+    "No dia 2026-12-04 temos horário.", "2026-12-04", "Às 2026-12-04 10:00", "Dia:2026-12-04.",
+])
+def test_aviso_para_data_no_formato_de_computador(texto_llm):
+    assert agente.aviso_para(texto_llm) == agente.AVISO_DATA_CRUA
+
+
+@pytest.mark.parametrize("texto_llm", [
+    "No dia *04/12/2026* tem horário.", "Para amanhã (04/12)?", "Hoje não tem mais horário.",
+    "Ligue (11) 99999-1234.", "Pedido 20261204 pronto?", "Código 12026-12-041 ok",  # sem formato de data
+    "Código 12026-12-04 ok", "Código 2026-12-041 ok",  # colado em outro numero: nao e uma data
+    "Vence em 04-12-26.",  # outro formato (dd-mm-aa), nao e AAAA-MM-DD
+])
+def test_aviso_para_datas_normais_passam(texto_llm):
+    assert agente.aviso_para(texto_llm) is None
+
+
+def test_data_crua_e_reescrita_sem_obrigar_ferramenta(ctx):
+    opcoes = []
+
+    class Espiao(LLMFalso):
+        def __call__(self, mensagens, ferramentas, **kw):
+            opcoes.append(kw)
+            return super().__call__(mensagens, ferramentas)
+
+    falso = Espiao(texto("Hoje é 2026-12-03, quinta-feira. Para qual data?"), texto("Para qual dia? Hoje ou amanhã?"))
+    r = rodar(ctx, falso)
+    assert r.texto == "Para qual dia? Hoje ou amanhã?"  # o texto com a data crua nunca chega ao tutor
+    assert falso.chamadas[1][-1] == {"role": "user", "content": agente.AVISO_DATA_CRUA}
+    assert opcoes == [{}, {}]  # diferente de uma confirmacao falsa: aqui nao obriga a ferramenta
+
+
+def test_llm_insistindo_na_data_crua_cai_no_menu(ctx):
+    r = rodar(ctx, LLMFalso(*[texto("Hoje é 2026-12-03.") for _ in range(MAX_RODADAS)]))
+    assert r.texto == MENU
+
+
+def test_prompt_manda_nao_dizer_a_data_de_hoje():
+    texto = agente.montar_prompt_sistema("VetFlow", "Ana", datetime(2026, 12, 3, 9, 0))
+    assert "NUNCA diga ao tutor que dia é hoje" in texto and "NUNCA escreva datas como 2026-12-03" in texto
+
+
 # ---------- montar_mensagens ----------
 
 def test_montar_mensagens_mapeia_papeis():

@@ -17,13 +17,14 @@ aqui: devolvem a acao pendente (com os ids resolvidos pelo codigo) e um
 resumo montado pelo codigo; so depois do "sim" executar_acao() grava.
 """
 
+import re
 from datetime import date, datetime
 from typing import Literal
 
 from pydantic import Field, ValidationError
 
 from app.constantes import FORMATO_DATA_HORA
-from app.erros import AgendamentoNaoEncontrado, ErroDeNegocio, HorarioIndisponivel, NomeAmbiguo
+from app.erros import AgendamentoNaoEncontrado, ErroDeNegocio, HorarioIndisponivel, NomeAmbiguo, PetJaCadastrado
 from app.ia import ferramentas_loja
 from app.ia.comum import (  # noqa: F401  (reexportados: agente e testes importam daqui)
     DIAS_SEMANA,
@@ -40,6 +41,15 @@ from app.servicos.nomes import normalizar_nome
 PORTES = {"pequeno": "pequeno", "medio": "médio", "grande": "grande"}
 ESPECIES = {"cao": "cão", "gato": "gato", "outro": "outro"}
 PADRAO_DATA_HORA = r"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$"  # 'YYYY-MM-DD HH:MM'
+PALAVRAS_DE_ESPECIE = {"cao", "caes", "cachorro", "cachorra", "cadela", "gato", "gata", "outro", "outra",
+                       "pet", "animal", "bicho"}  # nunca valem como NOME de pet (ja normalizadas)
+# como o tutor pode ter escrito o porte (texto sem acento e em minusculas); "grand" aceita o erro "Grand"
+PADROES_PORTE = {"pequeno": r"\b(peque|mini)", "medio": r"\bmedi[oa]\b", "grande": r"\bgrand"}
+# como o tutor escreve a especie (sem acento, minusculas); "outro" nao tem como conferir
+PADROES_ESPECIE = {"cao": r"\b(cao|caes|cachorr|cadel|dog)", "gato": r"\b(gat|felin)"}
+# hora ESCRITA com marca: "13h", "13hs", "15h45", "10 horas", "10:30" (so a ultima mensagem do tutor conta)
+PADRAO_HORA_ESCRITA = r"(?<!\d)(\d{1,2})\s*(?:h|hs|hr|hrs|horas?)(?![a-z])|(?<!\d)(\d{1,2}):\d{2}"
+PERGUNTA_APOS_PET = "Quer agendar algum serviço?"  # fim do texto de "pet cadastrado" (conversa.py conta com ele)
 
 # ---------- argumentos que o LLM pode mandar (so nomes e datas) ----------
 
@@ -129,6 +139,12 @@ def _informacoes_clinica(ctx: Contexto, args: ArgsVazio) -> dict:
 
 # ---------- ferramentas de acao: so PREPARAM (resolvem nomes, validam e resumem) ----------
 
+def horas_pedidas_pelo_tutor(ctx: Contexto) -> set[int]:
+    """Horas que o tutor escreveu com marca (13h, 15h45, 10:30) na ULTIMA mensagem dele; vazio se nao escreveu."""
+    ultima = normalizar_nome(ctx.textos_tutor.split("\n")[-1])
+    return {int(a or b) for a, b in re.findall(PADRAO_HORA_ESCRITA, ultima)}
+
+
 def _preparar_agendar(ctx: Contexto, args: ArgsAgendar) -> dict:
     servico = servicos_catalogo.buscar_servico_por_nome(ctx.db, args.servico)
     pet = pets.buscar_pet_por_nome(ctx.db, ctx.cliente_id, args.pet)
@@ -137,6 +153,12 @@ def _preparar_agendar(ctx: Contexto, args: ArgsAgendar) -> dict:
     if args.inicio not in livres:
         return {"ok": False, "mensagem": f"Esse horario nao esta livre para {servico.nome}. "
                                          "Consulte ver_horarios_livres e ofereca outro."}
+    pedidas = horas_pedidas_pelo_tutor(ctx)
+    if pedidas and inicio.hour not in pedidas:  # bug real: pediu 13h e a IA escolheu 14:00 sem avisar
+        horas = " ou ".join(f"{h}h" for h in sorted(pedidas))
+        return {"ok": False, "mensagem": f"O tutor pediu {horas}, mas voce escolheu {inicio:%H:%M}. Use o horario "
+                                         "que ele pediu; se nao estiver livre, diga isso, ofereca os livres de "
+                                         "ver_horarios_livres e pergunte qual prefere. Nao escolha por ele."}
     resumo = (
         "Confirma o agendamento?\n"
         f"• Serviço: {servico.nome}\n"
@@ -170,7 +192,25 @@ def _preparar_cancelar(ctx: Contexto, args: ArgsCancelar) -> dict:
             "resumo": resumo}
 
 
+def porte_dito_pelo_tutor(porte: str, ctx: Contexto) -> bool:
+    """O tutor escreveu algo que indica este porte nas mensagens recentes? (a IA nao pode chutar o porte)"""
+    return re.search(PADROES_PORTE[porte], normalizar_nome(ctx.textos_tutor)) is not None
+
+
 def _preparar_cadastrar_pet(ctx: Contexto, args: ArgsCadastrarPet) -> dict:
+    if normalizar_nome(args.nome) in PALAVRAS_DE_ESPECIE:  # bug real: tutor disse so "Cão" e virou o nome
+        return {"ok": False, "mensagem": "O tutor ainda não disse o NOME do pet (só a espécie). "
+                                         "Pergunte o nome dele em uma frase curta; não invente."}
+    if pets.buscar_pet_ativo_com_nome(ctx.db, ctx.cliente_id, args.nome):  # bug real: o Zeca foi cadastrado 2 vezes
+        return {"ok": False, "mensagem": f"O tutor JÁ tem o pet {args.nome} na lista. Não cadastre de novo: diga que "
+                                         "ele já está na lista de pets (sem a palavra 'cadastrado') e siga com o "
+                                         "pedido do tutor usando esse pet."}
+    padrao_especie = PADROES_ESPECIE.get(args.especie)
+    if padrao_especie and re.search(padrao_especie, normalizar_nome(ctx.textos_tutor)) is None:
+        return {"ok": False, "mensagem": "O tutor ainda não disse a ESPÉCIE do pet (cão, gato ou outro). "
+                                         "Pergunte em uma frase curta; não chute."}  # bug real: "Pro Luiz" virou cão
+    if args.porte and not porte_dito_pelo_tutor(args.porte, ctx):  # bug real: a IA pos "médio" sem o tutor dizer
+        args = args.model_copy(update={"porte": None})  # porte e opcional: fica "não informado" no resumo
     PetEntrada(nome=args.nome, especie=args.especie, porte=args.porte)  # mesma validacao do painel
     resumo = (
         "Confirma o cadastro do pet?\n"
@@ -235,11 +275,13 @@ def executar_acao(pendente: dict, ctx: Contexto) -> str:
             args = ArgsCadastrarPet.model_validate(pendente.get("args"))
             pet = pets.criar_pet(ctx.db, ctx.cliente_id,
                                  PetEntrada(nome=args.nome, especie=args.especie, porte=args.porte))
-            return f"{pet.nome} cadastrado(a)! 🐾 Quer agendar algum serviço?"
+            return f"{pet.nome} cadastrado(a)! 🐾 {PERGUNTA_APOS_PET}"
     except ValidationError:
         return "Não consegui concluir esse pedido. Vamos tentar de novo?"
     except HorarioIndisponivel:
         return "Poxa, esse horário acabou de ser ocupado 😕 Quer que eu veja outros horários?"
+    except PetJaCadastrado as erro:  # segunda confirmacao do mesmo cadastro: nao duplica e segue o fluxo
+        return f"{erro.nome} já está cadastrado(a)! 🐾 {PERGUNTA_APOS_PET}"
     except ErroDeNegocio as erro:
         return f"Não consegui concluir: {erro}"
     return "Não consegui concluir esse pedido. Vamos tentar de novo?"

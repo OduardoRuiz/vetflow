@@ -1,0 +1,760 @@
+{
+ "0": [
+  [
+   "tutor",
+   "Oi"
+  ],
+  [
+   "bot",
+   "Olá! 👋 Eu sou o atendente virtual da VetFlow. Como você se chama?",
+   2.8
+  ],
+  [
+   "tutor",
+   "Ana"
+  ],
+  [
+   "bot",
+   "Prazer, Ana! Para te atender, a VetFlow guarda seu nome, seu telefone e os dados dos seus pets, só para agendamentos e avisos.\n\nVocê autoriza? Responda somente *sim* ou *não*.",
+   2.4
+  ],
+  [
+   "tutor",
+   "sim"
+  ],
+  [
+   "bot",
+   "Prontinho, Ana! 🐾\n\nPosso ajudar com:\n1) Serviços e preços\n2) Horários livres\n3) Agendar\n4) Meus agendamentos\n5) Cancelar um agendamento\n6) Cadastrar um pet\n7) Comprar ração, areia e higiene (entrega ou retirada)\n8) Recompra automática\n9) Meus pedidos\n10) Endereço, horário e contato da clínica\n\nÉ só me dizer o que precisa 🙂",
+   1.8
+  ],
+  [
+   "tutor",
+   "Quero agendar um banho para o meu cachorro Rex na segunda-feira (dia 7) às 8h"
+  ],
+  [
+   "bot",
+   "Ana, antes de agendar o banho do Rex, preciso cadastrar ele no sistema. Você pode me dizer:\n- A espécie (cachorro, gato ou outro)?\n- O porte (pequeno, médio ou grande)?",
+   9.4
+  ],
+  [
+   "tutor",
+   "Pode ser às 8h na segunda-feira (dia 7), banho para o Rex"
+  ],
+  [
+   "bot",
+   "Ana, antes de agendar o banho do Rex, preciso cadastrar ele no sistema. Você pode me dizer:\n- A espécie (cachorro, gato ou outro)?\n- O porte (pequeno, médio ou grande)?",
+   33.6
+  ],
+  [
+   "tutor",
+   "Pode ser às 8h na segunda-feira (dia 7), banho para o Rex"
+  ],
+  [
+   "bot",
+   "Confirma o cadastro do pet?\n• Nome: Rex\n• Espécie: cão\n• Porte: não informado\n\nResponda somente *sim* ou *não*.",
+   3.6
+  ],
+  [
+   "tutor",
+   "sim"
+  ],
+  [
+   "bot",
+   "Rex cadastrado(a)! 🐾\n\nÓtimo! Na *segunda-feira (07/12)* tem horário de banho para o Rex às *8h* 🐶✨\n\nQuer que eu agende esse horário para você?",
+   3.5
+  ],
+  [
+   "tutor",
+   "sim"
+  ],
+  [
+   "bot",
+   "Confirma o agendamento?\n• Serviço: Banho\n• Pet: Rex\n• Quando: segunda, 07/12 às 08:00\n• Valor: R$ 70,00\n\nResponda somente *sim* ou *não*.",
+   4.7
+  ],
+  [
+   "tutor",
+   "sim"
+  ],
+  [
+   "bot",
+   "Agendado! ✅ segunda, 07/12 às 08:00. Até lá! 🐾",
+   0.5
+  ]
+ ],
+ "1": [
+  [
+   "tutor",
+   "Oi"
+  ],
+  [
+   "bot",
+   "Olá! 👋 Eu sou o atendente virtual da VetFlow. Como você se chama?",
+   2.9
+  ],
+  [
+   "tutor",
+   "Bruno"
+  ],
+  [
+   "bot",
+   "Prazer, Bruno! Para te atender, a VetFlow guarda seu nome, seu telefone e os dados dos seus pets, só para agendamentos e avisos.\n\nVocê autoriza? Responda somente *sim* ou *não*.",
+   2.2
+  ],
+  [
+   "tutor",
+   "sim"
+  ],
+  [
+   "bot",
+   "Prontinho, Bruno! 🐾\n\nPosso ajudar com:\n1) Serviços e preços\n2) Horários livres\n3) Agendar\n4) Meus agendamentos\n5) Cancelar um agendamento\n6) Cadastrar um pet\n7) Comprar ração, areia e higiene (entrega ou retirada)\n8) Recompra automática\n9) Meus pedidos\n10) Endereço, horário e contato da clínica\n\nÉ só me dizer o que precisa 🙂",
+   2.1
+  ],
+  [
+   "tutor",
+   "Quero agendar um banho para o meu cachorro Thor na terça-feira (dia 8) às 8h"
+  ],
+  [
+   "bot",
+   "Bruno, o Thor não está cadastrado como pet seu. Posso cadastrá-lo rapidinho? 🐶\n\nBasta me dizer:\n- Espécie (cachorro/gato/outro)\n- Porte (pequeno/médio/grande)\n\nOu prefere agendar para outro pet? 😊",
+   7.2
+  ],
+  [
+   "tutor",
+   "Thor, cachorro"
+  ],
+  [
+   "bot",
+   "Confirma o cadastro do pet?\n• Nome: Thor\n• Espécie: cão\n• Porte: não informado\n\nResponda somente *sim* ou *não*.",
+   3.7
+  ],
+  [
+   "tutor",
+   "sim"
+  ],
+  [
+   "bot",
+   "Thor cadastrado(a)! 🐾\n\nÓtimo, Bruno! Na *terça-feira (08/12)* tem horário de *banho* para o *Thor* às:\n*08:00, 08:30, 09:00, 09:30, 10:00, 10:30, 11:00, 14:00, 14:30, 15:00, 15:30, 16:00, 16:30 ou 17:00*.\n\nQual horário você prefere? 😊",
+   6.8
+  ],
+  [
+   "tutor",
+   "sim"
+  ],
+  [
+   "bot",
+   "Confirma o agendamento?\n• Serviço: Banho\n• Pet: Thor\n• Quando: terça, 08/12 às 08:00\n• Valor: R$ 70,00\n\nResponda somente *sim* ou *não*.",
+   3.1
+  ],
+  [
+   "tutor",
+   "sim"
+  ],
+  [
+   "bot",
+   "Agendado! ✅ terça, 08/12 às 08:00. Até lá! 🐾",
+   0.8
+  ]
+ ],
+ "2": [
+  [
+   "tutor",
+   "Oi"
+  ],
+  [
+   "bot",
+   "Olá! 👋 Eu sou o atendente virtual da VetFlow. Como você se chama?",
+   2.9
+  ],
+  [
+   "tutor",
+   "Carla"
+  ],
+  [
+   "bot",
+   "Prazer, Carla! Para te atender, a VetFlow guarda seu nome, seu telefone e os dados dos seus pets, só para agendamentos e avisos.\n\nVocê autoriza? Responda somente *sim* ou *não*.",
+   2.0
+  ],
+  [
+   "tutor",
+   "sim"
+  ],
+  [
+   "bot",
+   "Prontinho, Carla! 🐾\n\nPosso ajudar com:\n1) Serviços e preços\n2) Horários livres\n3) Agendar\n4) Meus agendamentos\n5) Cancelar um agendamento\n6) Cadastrar um pet\n7) Comprar ração, areia e higiene (entrega ou retirada)\n8) Recompra automática\n9) Meus pedidos\n10) Endereço, horário e contato da clínica\n\nÉ só me dizer o que precisa 🙂",
+   2.3
+  ],
+  [
+   "tutor",
+   "Quero agendar um banho para o meu cachorro Mel na segunda-feira (dia 7) às 9h"
+  ],
+  [
+   "bot",
+   "Carla, o horário *09:00* de segunda (07/12) está livre para *banho*! 🐶\n\nMas antes, preciso cadastrar o *Mel* como seu pet. Posso fazer isso agora? Basta me dizer a espécie (cachorro, gato ou outro) e o porte (pequeno, médio ou grande). 😊",
+   7.3
+  ],
+  [
+   "tutor",
+   "Mel, cachorro"
+  ],
+  [
+   "bot",
+   "Confirma o cadastro do pet?\n• Nome: Mel\n• Espécie: cão\n• Porte: não informado\n\nResponda somente *sim* ou *não*.",
+   3.7
+  ],
+  [
+   "tutor",
+   "sim"
+  ],
+  [
+   "bot",
+   "Mel cadastrado(a)! 🐾\n\nÓtimo, Carla! O horário *09:00* de segunda (07/12) está livre para *banho do Mel*! 🐕\n\nPosso agendar para você?",
+   4.8
+  ],
+  [
+   "tutor",
+   "sim"
+  ],
+  [
+   "bot",
+   "Confirma o agendamento?\n• Serviço: Banho\n• Pet: Mel\n• Quando: segunda, 07/12 às 09:00\n• Valor: R$ 70,00\n\nResponda somente *sim* ou *não*.",
+   3.1
+  ],
+  [
+   "tutor",
+   "sim"
+  ],
+  [
+   "bot",
+   "Agendado! ✅ segunda, 07/12 às 09:00. Até lá! 🐾",
+   1.3
+  ]
+ ],
+ "3": [
+  [
+   "tutor",
+   "Oi"
+  ],
+  [
+   "bot",
+   "Olá! 👋 Eu sou o atendente virtual da VetFlow. Como você se chama?",
+   3.4
+  ],
+  [
+   "tutor",
+   "Diego"
+  ],
+  [
+   "bot",
+   "Prazer, Diego! Para te atender, a VetFlow guarda seu nome, seu telefone e os dados dos seus pets, só para agendamentos e avisos.\n\nVocê autoriza? Responda somente *sim* ou *não*.",
+   2.1
+  ],
+  [
+   "tutor",
+   "sim"
+  ],
+  [
+   "bot",
+   "Prontinho, Diego! 🐾\n\nPosso ajudar com:\n1) Serviços e preços\n2) Horários livres\n3) Agendar\n4) Meus agendamentos\n5) Cancelar um agendamento\n6) Cadastrar um pet\n7) Comprar ração, areia e higiene (entrega ou retirada)\n8) Recompra automática\n9) Meus pedidos\n10) Endereço, horário e contato da clínica\n\nÉ só me dizer o que precisa 🙂",
+   2.0
+  ],
+  [
+   "tutor",
+   "Quero agendar um banho para o meu cachorro Bidu na terça-feira (dia 8) às 9h"
+  ],
+  [
+   "bot",
+   "Poxa, Diego! O pet *Bidu* não está cadastrado aqui. 😢\n\nVou cadastrar ele rapidinho para você! É cachorro, certo? E qual o porte dele? (pequeno, médio ou grande)",
+   9.1
+  ],
+  [
+   "tutor",
+   "Bidu, cachorro"
+  ],
+  [
+   "bot",
+   "Confirma o cadastro do pet?\n• Nome: Bidu\n• Espécie: cão\n• Porte: não informado\n\nResponda somente *sim* ou *não*.",
+   4.2
+  ],
+  [
+   "tutor",
+   "sim"
+  ],
+  [
+   "bot",
+   "Bidu cadastrado(a)! 🐾\n\nÓtimo, Diego! No dia *08/12* (terça-feira) tem horário livre para *banho* do *Bidu* às *9h*! 🐶\n\nPosso agendar para você?",
+   5.5
+  ],
+  [
+   "tutor",
+   "sim"
+  ],
+  [
+   "bot",
+   "Confirma o agendamento?\n• Serviço: Banho\n• Pet: Bidu\n• Quando: terça, 08/12 às 09:00\n• Valor: R$ 70,00\n\nResponda somente *sim* ou *não*.",
+   4.5
+  ],
+  [
+   "tutor",
+   "sim"
+  ],
+  [
+   "bot",
+   "Agendado! ✅ terça, 08/12 às 09:00. Até lá! 🐾",
+   0.9
+  ]
+ ],
+ "4": [
+  [
+   "tutor",
+   "Oi"
+  ],
+  [
+   "bot",
+   "Olá! 👋 Eu sou o atendente virtual da VetFlow. Como você se chama?",
+   3.7
+  ],
+  [
+   "tutor",
+   "Elisa"
+  ],
+  [
+   "bot",
+   "Prazer, Elisa! Para te atender, a VetFlow guarda seu nome, seu telefone e os dados dos seus pets, só para agendamentos e avisos.\n\nVocê autoriza? Responda somente *sim* ou *não*.",
+   2.1
+  ],
+  [
+   "tutor",
+   "sim"
+  ],
+  [
+   "bot",
+   "Prontinho, Elisa! 🐾\n\nPosso ajudar com:\n1) Serviços e preços\n2) Horários livres\n3) Agendar\n4) Meus agendamentos\n5) Cancelar um agendamento\n6) Cadastrar um pet\n7) Comprar ração, areia e higiene (entrega ou retirada)\n8) Recompra automática\n9) Meus pedidos\n10) Endereço, horário e contato da clínica\n\nÉ só me dizer o que precisa 🙂",
+   2.2
+  ],
+  [
+   "tutor",
+   "Quero agendar um banho para o meu cachorro Luna na segunda-feira (dia 7) às 10h"
+  ],
+  [
+   "bot",
+   "Elisa, parece que a *Luna* ainda não está cadastrada como pet seu. Posso cadastrá-la rapidinho antes de agendar o banho? 😊\n\nBasta me dizer:\n- Espécie (*cachorro*, *gato* ou *outro*)\n- Porte (*pequeno*, *médio* ou *grande*)",
+   9.1
+  ],
+  [
+   "tutor",
+   "Luna, cachorro"
+  ],
+  [
+   "bot",
+   "Confirma o cadastro do pet?\n• Nome: Luna\n• Espécie: cão\n• Porte: não informado\n\nResponda somente *sim* ou *não*.",
+   3.8
+  ],
+  [
+   "tutor",
+   "sim"
+  ],
+  [
+   "bot",
+   "Luna cadastrado(a)! 🐾\n\nÓtimo! Na *segunda-feira (07/12)* tem horário disponível para *banho* da *Luna* às **10h**. Quer que eu agende? 😊",
+   5.8
+  ],
+  [
+   "tutor",
+   "sim"
+  ],
+  [
+   "bot",
+   "Confirma o agendamento?\n• Serviço: Banho\n• Pet: Luna\n• Quando: segunda, 07/12 às 10:00\n• Valor: R$ 70,00\n\nResponda somente *sim* ou *não*.",
+   2.8
+  ],
+  [
+   "tutor",
+   "sim"
+  ],
+  [
+   "bot",
+   "Agendado! ✅ segunda, 07/12 às 10:00. Até lá! 🐾",
+   1.0
+  ]
+ ],
+ "5": [
+  [
+   "tutor",
+   "Oi"
+  ],
+  [
+   "bot",
+   "Olá! 👋 Eu sou o atendente virtual da VetFlow. Como você se chama?",
+   3.0
+  ],
+  [
+   "tutor",
+   "Fabio"
+  ],
+  [
+   "bot",
+   "Prazer, Fabio! Para te atender, a VetFlow guarda seu nome, seu telefone e os dados dos seus pets, só para agendamentos e avisos.\n\nVocê autoriza? Responda somente *sim* ou *não*.",
+   2.3
+  ],
+  [
+   "tutor",
+   "sim"
+  ],
+  [
+   "bot",
+   "Prontinho, Fabio! 🐾\n\nPosso ajudar com:\n1) Serviços e preços\n2) Horários livres\n3) Agendar\n4) Meus agendamentos\n5) Cancelar um agendamento\n6) Cadastrar um pet\n7) Comprar ração, areia e higiene (entrega ou retirada)\n8) Recompra automática\n9) Meus pedidos\n10) Endereço, horário e contato da clínica\n\nÉ só me dizer o que precisa 🙂",
+   2.4
+  ],
+  [
+   "tutor",
+   "Quero agendar um banho para o meu cachorro Nina na terça-feira (dia 8) às 10h"
+  ],
+  [
+   "bot",
+   "Fabio, antes de agendar, preciso cadastrar a *Nina* como pet. Você pode me dizer:\n- A espécie dela (cachorro, gato ou outro)?\n- O porte (pequeno, médio ou grande)?",
+   8.3
+  ],
+  [
+   "tutor",
+   "Nina, cachorro"
+  ],
+  [
+   "bot",
+   "Confirma o cadastro do pet?\n• Nome: Nina\n• Espécie: cão\n• Porte: não informado\n\nResponda somente *sim* ou *não*.",
+   4.1
+  ],
+  [
+   "tutor",
+   "sim"
+  ],
+  [
+   "bot",
+   "Nina cadastrado(a)! 🐾\n\nÓtimo, Fabio! O horário *10:00* de terça (08/12) está livre para *banho* da *Nina*. Posso agendar para você? 😊",
+   7.7
+  ],
+  [
+   "tutor",
+   "sim"
+  ],
+  [
+   "bot",
+   "Confirma o agendamento?\n• Serviço: Banho\n• Pet: Nina\n• Quando: terça, 08/12 às 10:00\n• Valor: R$ 70,00\n\nResponda somente *sim* ou *não*.",
+   2.8
+  ],
+  [
+   "tutor",
+   "sim"
+  ],
+  [
+   "bot",
+   "Agendado! ✅ terça, 08/12 às 10:00. Até lá! 🐾",
+   0.9
+  ]
+ ],
+ "6": [
+  [
+   "tutor",
+   "Oi"
+  ],
+  [
+   "bot",
+   "Olá! 👋 Eu sou o atendente virtual da VetFlow. Como você se chama?",
+   3.2
+  ],
+  [
+   "tutor",
+   "Gabriela"
+  ],
+  [
+   "bot",
+   "Prazer, Gabriela! Para te atender, a VetFlow guarda seu nome, seu telefone e os dados dos seus pets, só para agendamentos e avisos.\n\nVocê autoriza? Responda somente *sim* ou *não*.",
+   2.4
+  ],
+  [
+   "tutor",
+   "sim"
+  ],
+  [
+   "bot",
+   "Prontinho, Gabriela! 🐾\n\nPosso ajudar com:\n1) Serviços e preços\n2) Horários livres\n3) Agendar\n4) Meus agendamentos\n5) Cancelar um agendamento\n6) Cadastrar um pet\n7) Comprar ração, areia e higiene (entrega ou retirada)\n8) Recompra automática\n9) Meus pedidos\n10) Endereço, horário e contato da clínica\n\nÉ só me dizer o que precisa 🙂",
+   2.1
+  ],
+  [
+   "tutor",
+   "Quero agendar um banho para o meu cachorro Zeca na segunda-feira (dia 7) às 11h"
+  ],
+  [
+   "bot",
+   "Gabriela, não encontrei o pet *Zeca* cadastrado. Posso cadastrar ele para você? 🐶\n\nBasta me dizer a espécie (cachorro, gato ou outro) e o porte (pequeno, médio ou grande).",
+   10.9
+  ],
+  [
+   "tutor",
+   "Zeca, cachorro"
+  ],
+  [
+   "bot",
+   "Confirma o cadastro do pet?\n• Nome: Zeca\n• Espécie: cão\n• Porte: não informado\n\nResponda somente *sim* ou *não*.",
+   3.9
+  ],
+  [
+   "tutor",
+   "sim"
+  ],
+  [
+   "bot",
+   "Zeca cadastrado(a)! 🐾\n\nÓtimo, Gabriela! No dia *07/12* (segunda) tem horário para *banho* do *Zeca* às *11h* 🐶\n\nQuer que eu agende?",
+   5.5
+  ],
+  [
+   "tutor",
+   "sim"
+  ],
+  [
+   "bot",
+   "Confirma o agendamento?\n• Serviço: Banho\n• Pet: Zeca\n• Quando: segunda, 07/12 às 11:00\n• Valor: R$ 70,00\n\nResponda somente *sim* ou *não*.",
+   2.7
+  ],
+  [
+   "tutor",
+   "sim"
+  ],
+  [
+   "bot",
+   "Agendado! ✅ segunda, 07/12 às 11:00. Até lá! 🐾",
+   0.9
+  ]
+ ],
+ "7": [
+  [
+   "tutor",
+   "Oi"
+  ],
+  [
+   "bot",
+   "Olá! 👋 Eu sou o atendente virtual da VetFlow. Como você se chama?",
+   3.8
+  ],
+  [
+   "tutor",
+   "Hugo"
+  ],
+  [
+   "bot",
+   "Prazer, Hugo! Para te atender, a VetFlow guarda seu nome, seu telefone e os dados dos seus pets, só para agendamentos e avisos.\n\nVocê autoriza? Responda somente *sim* ou *não*.",
+   1.9
+  ],
+  [
+   "tutor",
+   "sim"
+  ],
+  [
+   "bot",
+   "Prontinho, Hugo! 🐾\n\nPosso ajudar com:\n1) Serviços e preços\n2) Horários livres\n3) Agendar\n4) Meus agendamentos\n5) Cancelar um agendamento\n6) Cadastrar um pet\n7) Comprar ração, areia e higiene (entrega ou retirada)\n8) Recompra automática\n9) Meus pedidos\n10) Endereço, horário e contato da clínica\n\nÉ só me dizer o que precisa 🙂",
+   2.5
+  ],
+  [
+   "tutor",
+   "Quero agendar um banho para o meu cachorro Fred na terça-feira (dia 8) às 11h"
+  ],
+  [
+   "bot",
+   "Hugo, o horário *11:00* do dia *08/12* está livre para banho! 🐶\n\nMas antes, preciso cadastrar o seu pet *Fred* para agendar. Ele é:\n- Cachorro (*cao*)\n- De qual porte? (pequeno, médio ou grande)",
+   7.4
+  ],
+  [
+   "tutor",
+   "Fred, cachorro"
+  ],
+  [
+   "bot",
+   "Confirma o cadastro do pet?\n• Nome: Fred\n• Espécie: cão\n• Porte: não informado\n\nResponda somente *sim* ou *não*.",
+   3.5
+  ],
+  [
+   "tutor",
+   "sim"
+  ],
+  [
+   "bot",
+   "Fred cadastrado(a)! 🐾\n\nÓtimo, Hugo! O horário *11:00* do dia *08/12* está livre para banho do Fred. 🐕\n\nPosso agendar para você?",
+   5.5
+  ],
+  [
+   "tutor",
+   "sim"
+  ],
+  [
+   "bot",
+   "Confirma o agendamento?\n• Serviço: Banho\n• Pet: Fred\n• Quando: terça, 08/12 às 11:00\n• Valor: R$ 70,00\n\nResponda somente *sim* ou *não*.",
+   3.4
+  ],
+  [
+   "tutor",
+   "sim"
+  ],
+  [
+   "bot",
+   "Agendado! ✅ terça, 08/12 às 11:00. Até lá! 🐾",
+   0.8
+  ]
+ ],
+ "8": [
+  [
+   "tutor",
+   "Oi"
+  ],
+  [
+   "bot",
+   "Olá! 👋 Eu sou o atendente virtual da VetFlow. Como você se chama?",
+   4.0
+  ],
+  [
+   "tutor",
+   "Iris"
+  ],
+  [
+   "bot",
+   "Prazer, Iris! Para te atender, a VetFlow guarda seu nome, seu telefone e os dados dos seus pets, só para agendamentos e avisos.\n\nVocê autoriza? Responda somente *sim* ou *não*.",
+   2.1
+  ],
+  [
+   "tutor",
+   "sim"
+  ],
+  [
+   "bot",
+   "Prontinho, Iris! 🐾\n\nPosso ajudar com:\n1) Serviços e preços\n2) Horários livres\n3) Agendar\n4) Meus agendamentos\n5) Cancelar um agendamento\n6) Cadastrar um pet\n7) Comprar ração, areia e higiene (entrega ou retirada)\n8) Recompra automática\n9) Meus pedidos\n10) Endereço, horário e contato da clínica\n\nÉ só me dizer o que precisa 🙂",
+   1.9
+  ],
+  [
+   "tutor",
+   "Quero agendar um banho para o meu cachorro Lola na segunda-feira (dia 7) às 14h"
+  ],
+  [
+   "bot",
+   "Ops! O pet *Lola* não está cadastrado. 😢\n\nVou cadastrar ela rapidinho para você, Iris! Só preciso saber:\n- Espécie: cachorro ou gato?\n- Porte: pequeno, médio ou grande?",
+   9.2
+  ],
+  [
+   "tutor",
+   "Lola, cachorro"
+  ],
+  [
+   "bot",
+   "Confirma o cadastro do pet?\n• Nome: Lola\n• Espécie: cão\n• Porte: não informado\n\nResponda somente *sim* ou *não*.",
+   3.6
+  ],
+  [
+   "tutor",
+   "sim"
+  ],
+  [
+   "bot",
+   "Lola cadastrado(a)! 🐾\n\nÓtimo, Iris! O horário das *14h* está livre para *banho* da *Lola* no dia *07/12*. Posso agendar? 😊",
+   5.0
+  ],
+  [
+   "tutor",
+   "sim"
+  ],
+  [
+   "bot",
+   "Confirma o agendamento?\n• Serviço: Banho\n• Pet: Lola\n• Quando: segunda, 07/12 às 14:00\n• Valor: R$ 70,00\n\nResponda somente *sim* ou *não*.",
+   4.6
+  ],
+  [
+   "tutor",
+   "sim"
+  ],
+  [
+   "bot",
+   "Agendado! ✅ segunda, 07/12 às 14:00. Até lá! 🐾",
+   0.9
+  ]
+ ],
+ "9": [
+  [
+   "tutor",
+   "Oi"
+  ],
+  [
+   "bot",
+   "Olá! 👋 Eu sou o atendente virtual da VetFlow. Como você se chama?",
+   3.5
+  ],
+  [
+   "tutor",
+   "Joel"
+  ],
+  [
+   "bot",
+   "Prazer, Joel! Para te atender, a VetFlow guarda seu nome, seu telefone e os dados dos seus pets, só para agendamentos e avisos.\n\nVocê autoriza? Responda somente *sim* ou *não*.",
+   2.3
+  ],
+  [
+   "tutor",
+   "sim"
+  ],
+  [
+   "bot",
+   "Prontinho, Joel! 🐾\n\nPosso ajudar com:\n1) Serviços e preços\n2) Horários livres\n3) Agendar\n4) Meus agendamentos\n5) Cancelar um agendamento\n6) Cadastrar um pet\n7) Comprar ração, areia e higiene (entrega ou retirada)\n8) Recompra automática\n9) Meus pedidos\n10) Endereço, horário e contato da clínica\n\nÉ só me dizer o que precisa 🙂",
+   1.9
+  ],
+  [
+   "tutor",
+   "Quero agendar um banho para o meu cachorro Toby na terça-feira (dia 8) às 14h"
+  ],
+  [
+   "bot",
+   "Joel, o pet *Toby* não está cadastrado. Posso cadastrar ele para você agora? 🐶",
+   8.3
+  ],
+  [
+   "tutor",
+   "Pode ser às 14h na terça-feira (dia 8), banho para o Toby"
+  ],
+  [
+   "bot",
+   "Joel, o horário *14h* está livre para *banho* no dia *08/12*! 🐕\n\nMas antes, preciso cadastrar o *Toby* como seu pet. Posso fazer isso agora?",
+   9.8
+  ],
+  [
+   "tutor",
+   "Pode ser às 14h na terça-feira (dia 8), banho para o Toby"
+  ],
+  [
+   "bot",
+   "Confirma o cadastro do pet?\n• Nome: Toby\n• Espécie: cão\n• Porte: não informado\n\nResponda somente *sim* ou *não*.",
+   3.6
+  ],
+  [
+   "tutor",
+   "sim"
+  ],
+  [
+   "bot",
+   "Toby cadastrado(a)! 🐾\n\nJoel, o horário *14h* está livre para *banho* do *Toby* no dia *08/12*! 🐶\n\nPosso agendar para você?",
+   4.8
+  ],
+  [
+   "tutor",
+   "sim"
+  ],
+  [
+   "bot",
+   "Confirma o agendamento?\n• Serviço: Banho\n• Pet: Toby\n• Quando: terça, 08/12 às 14:00\n• Valor: R$ 70,00\n\nResponda somente *sim* ou *não*.",
+   1.6
+  ],
+  [
+   "tutor",
+   "sim"
+  ],
+  [
+   "bot",
+   "Agendado! ✅ terça, 08/12 às 14:00. Até lá! 🐾",
+   0.5
+  ]
+ ]
+}

@@ -5,11 +5,11 @@ Pet de outro cliente -> PetNaoEncontrado (nao revelamos que existe).
 
 from sqlalchemy.orm import Session
 
-from app.erros import ClienteNaoEncontrado, PetNaoEncontrado
+from app.erros import ClienteNaoEncontrado, PetJaCadastrado, PetNaoEncontrado
 from app.models import Pets
 from app.schemas import PetAtualizacao, PetEntrada
 from app.servicos.clientes import obter_cliente
-from app.servicos.nomes import escolher_por_nome
+from app.servicos.nomes import escolher_por_nome, normalizar_nome
 
 
 def _obter_pet_do_cliente(db: Session, pet_id: int, cliente_id: int) -> Pets:
@@ -20,11 +20,22 @@ def _obter_pet_do_cliente(db: Session, pet_id: int, cliente_id: int) -> Pets:
     return pet
 
 
+def buscar_pet_ativo_com_nome(db: Session, cliente_id: int, nome: str) -> Pets | None:
+    """Pet ativo do cliente com este nome (sem diferenciar maiusculas e acentos), ou None"""
+    alvo = normalizar_nome(nome)
+    for pet in listar_pets(db, cliente_id):
+        if normalizar_nome(pet.nome) == alvo:
+            return pet
+    return None
+
+
 def criar_pet(db: Session, cliente_id: int, entrada: PetEntrada) -> Pets:
-    """Cria o pet do cliente; o cliente precisa existir e estar ativo"""
+    """Cria o pet do cliente; o cliente precisa existir, estar ativo e nao ter pet ativo com o mesmo nome"""
     cliente = obter_cliente(db, cliente_id)
     if cliente.ativo != 1:
         raise ClienteNaoEncontrado("Cliente inativo nao pode receber pet novo.")
+    if buscar_pet_ativo_com_nome(db, cliente_id, entrada.nome) is not None:
+        raise PetJaCadastrado(entrada.nome)
     pet = Pets(cliente_id=cliente_id, **entrada.model_dump())
     db.add(pet)
     db.commit()

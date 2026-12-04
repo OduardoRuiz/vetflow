@@ -51,6 +51,12 @@ AVISO_ACAO_FALSA = (
     "pedido ou criado; "
     "para fazer isso chame a ferramenta correspondente."
 )
+AVISO_DATA_CRUA = (
+    "[aviso do sistema] Não escreva datas como 2026-12-03 para o tutor, nem diga que dia é hoje. "
+    "Reescreva a resposta usando 'hoje', 'amanhã' ou dd/mm (ex.: 03/12)."
+)
+# Data no formato de computador (AAAA-MM-DD): bug real, o bot disse "Hoje é 2026-12-03, quinta-feira".
+_DATA_CRUA = re.compile(r"(?<!\d)\d{4}-\d{2}-\d{2}(?!\d)")
 # Texto do LLM imitando o pedido de confirmacao que so o codigo pode fazer. Inclui pedir
 # licenca para seguir (bug real: "Posso prosseguir com o pedido?" em loop, sem a ferramenta).
 _IMITA_CONFIRMACAO = re.compile(
@@ -78,6 +84,8 @@ def aviso_para(texto: str | None) -> str | None:
         return AVISO_CONFIRMACAO_FALSA
     if _AFIRMA_ACAO.search(texto):
         return AVISO_ACAO_FALSA
+    if _DATA_CRUA.search(texto):
+        return AVISO_DATA_CRUA
     return None
 
 
@@ -108,6 +116,8 @@ def montar_prompt_sistema(nome_estabelecimento: str, primeiro_nome: str, agora: 
         "- Para agendar você precisa do serviço, do pet e de um horário que apareceu em ver_horarios_livres. "
         "Se faltar algo, pergunte. Se o tutor não tem pet, ofereça cadastrar.\n"
         "- Datas relativas (amanhã, sexta) você converte usando a data de agora.\n"
+        "- A data de agora é só para você converter datas: NUNCA diga ao tutor que dia é hoje e NUNCA escreva "
+        "datas como 2026-12-03. Fale 'hoje', 'amanhã' ou dd/mm (ex.: 04/12).\n"
         "- Produtos: use os nomes de listar_produtos. Antes de pedir_produto ou criar_recompra, pergunte se é "
         "entrega ou retirada (nunca escolha pelo tutor, mesmo que ele já tenha endereço). Para entrega sem endereço (meu_endereco), peça o CEP, o número e o "
         "complemento (se tiver) e chame cadastrar_endereco. Recompra: o sistema lembra a cada X dias e pede o sim antes de "
@@ -196,7 +206,7 @@ def responder(
                 print("[ia] resposta barrada: acao sem ferramenta")
                 mensagens.append({"role": "assistant", "content": resposta.texto})
                 mensagens.append({"role": "user", "content": aviso})
-                forcar = True
+                forcar = aviso != AVISO_DATA_CRUA  # data crua: so reescrever o texto, sem obrigar ferramenta
                 continue
             mensagens.append(resposta.mensagem_assistente)
             for chamada in resposta.chamadas:

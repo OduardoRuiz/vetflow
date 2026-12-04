@@ -1,0 +1,226 @@
+{
+  "tutores": 10,
+  "dias": [
+    "2026-12-07",
+    "2026-12-08"
+  ],
+  "sim_solto": true,
+  "duracao_s": 64.2,
+  "concluiram": 10,
+  "mensagens_enviadas_pelos_tutores": 82,
+  "http_nao_200": [],
+  "webhook_ms": {
+    "mediana": 1.0,
+    "p95": 225,
+    "max": 897
+  },
+  "resposta_s": {
+    "mediana": 3.3,
+    "p90": 8.3,
+    "max": 33.6
+  },
+  "instabilidade_total": 0,
+  "sem_resposta_total": 0,
+  "inesperadas_total": 4,
+  "sim_solto_total": 10,
+  "respostas_sobrando": 0,
+  "banco": {
+    "clientes": 10,
+    "pets": 10,
+    "agendamentos": 10,
+    "agendamentos_por_status": [
+      [
+        "agendado",
+        10
+      ]
+    ],
+    "mensagens_entrada": 82,
+    "mensagens_saida": 82,
+    "etapas": [
+      [
+        "livre",
+        10
+      ]
+    ],
+    "mesmo_prof_e_hora": 0,
+    "sobreposicoes_mesmo_profissional": 0,
+    "cliente_com_mais_de_um_agendamento": 0,
+    "integridade": "ok",
+    "fk_violacoes": 0,
+    "horarios_agendados": [
+      "2026-12-07 08:00",
+      "2026-12-07 09:00",
+      "2026-12-07 10:00",
+      "2026-12-07 11:00",
+      "2026-12-07 14:00",
+      "2026-12-08 08:00",
+      "2026-12-08 09:00",
+      "2026-12-08 10:00",
+      "2026-12-08 11:00",
+      "2026-12-08 14:00"
+    ]
+  },
+  "log_do_servidor": {
+    "respondidas": 82,
+    "repetidas": 0,
+    "falha_ao_responder": 0,
+    "falha_no_llm": 0,
+    "falha_llm_429": 0,
+    "respostas_barradas": 0,
+    "tracebacks": 0,
+    "database_is_locked": 0,
+    "pool_timeout": 0
+  },
+  "por_tutor": [
+    {
+      "i": 0,
+      "dia": "2026-12-07",
+      "hora_pedida": 8,
+      "sucesso": true,
+      "turnos": 9,
+      "agendado": "segunda, 07/12 às 08:00",
+      "conflito": false,
+      "instabilidade": 0,
+      "inesperadas": 2,
+      "sem_resposta": 0,
+      "sim_solto": 1,
+      "resp_max_s": 33.6,
+      "ultima_se_falhou": ""
+    },
+    {
+      "i": 1,
+      "dia": "2026-12-08",
+      "hora_pedida": 8,
+      "sucesso": true,
+      "turnos": 8,
+      "agendado": "terça, 08/12 às 08:00",
+      "conflito": false,
+      "instabilidade": 0,
+      "inesperadas": 0,
+      "sem_resposta": 0,
+      "sim_solto": 1,
+      "resp_max_s": 7.2,
+      "ultima_se_falhou": ""
+    },
+    {
+      "i": 2,
+      "dia": "2026-12-07",
+      "hora_pedida": 9,
+      "sucesso": true,
+      "turnos": 8,
+      "agendado": "segunda, 07/12 às 09:00",
+      "conflito": false,
+      "instabilidade": 0,
+      "inesperadas": 0,
+      "sem_resposta": 0,
+      "sim_solto": 1,
+      "resp_max_s": 7.3,
+      "ultima_se_falhou": ""
+    },
+    {
+      "i": 3,
+      "dia": "2026-12-08",
+      "hora_pedida": 9,
+      "sucesso": true,
+      "turnos": 8,
+      "agendado": "terça, 08/12 às 09:00",
+      "conflito": false,
+      "instabilidade": 0,
+      "inesperadas": 0,
+      "sem_resposta": 0,
+      "sim_solto": 1,
+      "resp_max_s": 9.1,
+      "ultima_se_falhou": ""
+    },
+    {
+      "i": 4,
+      "dia": "2026-12-07",
+      "hora_pedida": 10,
+      "sucesso": true,
+      "turnos": 8,
+      "agendado": "segunda, 07/12 às 10:00",
+      "conflito": false,
+      "instabilidade": 0,
+      "inesperadas": 0,
+      "sem_resposta": 0,
+      "sim_solto": 1,
+      "resp_max_s": 9.1,
+      "ultima_se_falhou": ""
+    },
+    {
+      "i": 5,
+      "dia": "2026-12-08",
+      "hora_pedida": 10,
+      "sucesso": true,
+      "turnos": 8,
+      "agendado": "terça, 08/12 às 10:00",
+      "conflito": false,
+      "instabilidade": 0,
+      "inesperadas": 0,
+      "sem_resposta": 0,
+      "sim_solto": 1,
+      "resp_max_s": 8.3,
+      "ultima_se_falhou": ""
+    },
+    {
+      "i": 6,
+      "dia": "2026-12-07",
+      "hora_pedida": 11,
+      "sucesso": true,
+      "turnos": 8,
+      "agendado": "segunda, 07/12 às 11:00",
+      "conflito": false,
+      "instabilidade": 0,
+      "inesperadas": 0,
+      "sem_resposta": 0,
+      "sim_solto": 1,
+      "resp_max_s": 10.9,
+      "ultima_se_falhou": ""
+    },
+    {
+      "i": 7,
+      "dia": "2026-12-08",
+      "hora_pedida": 11,
+      "sucesso": true,
+      "turnos": 8,
+      "agendado": "terça, 08/12 às 11:00",
+      "conflito": false,
+      "instabilidade": 0,
+      "inesperadas": 0,
+      "sem_resposta": 0,
+      "sim_solto": 1,
+      "resp_max_s": 7.4,
+      "ultima_se_falhou": ""
+    },
+    {
+      "i": 8,
+      "dia": "2026-12-07",
+      "hora_pedida": 14,
+      "sucesso": true,
+      "turnos": 8,
+      "agendado": "segunda, 07/12 às 14:00",
+      "conflito": false,
+      "instabilidade": 0,
+      "inesperadas": 0,
+      "sem_resposta": 0,
+      "sim_solto": 1,
+      "resp_max_s": 9.2,
+      "ultima_se_falhou": ""
+    },
+    {
+      "i": 9,
+      "dia": "2026-12-08",
+      "hora_pedida": 14,
+      "sucesso": true,
+      "turnos": 9,
+      "agendado": "terça, 08/12 às 14:00",
+      "conflito": false,
+      "instabilidade": 0,
+      "inesperadas": 2,
+      "sem_resposta": 0,
+      "sim_solto": 1,
+      "resp_max_s": 9.8,
+      "ultima_se_falhou": ""
+    }
+  ]
+}

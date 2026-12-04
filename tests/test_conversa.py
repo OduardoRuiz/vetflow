@@ -16,6 +16,7 @@ from app.whatsapp.conversa import (
     RESPOSTA_INATIVO,
     RESPOSTA_MIDIA,
     classificar_sim_nao,
+    nome_suspeito,
     responder_mensagem,
     validar_nome,
 )
@@ -76,7 +77,82 @@ def test_validar_nome(entrada, esperado):
     assert validar_nome(entrada) == esperado
 
 
+@pytest.mark.parametrize("saudacao", [
+    "Oi", "oi", "OI!", "Oiii", "Olá", "ola!", "Opa", "eai", "Hello", "bom dia", "Boa tarde", "boa noite",
+    "tudo bem", "Oi, tudo bem?", "sim", "Não", "ok", "menu", "obrigado", "quero agendar",
+])
+def test_saudacao_nao_vira_nome(saudacao):
+    """Bug real: o tutor mandou "Oi" de novo e o bot respondeu "Prazer, Oi!"."""
+    assert validar_nome(saudacao) is None
+
+
+@pytest.mark.parametrize("nome", ["Oiara", "Olavo", "Dia Maria", "Bom Jesus", "Ana Boa", "Joao Oi Silva", "Tudor", "李雷"])
+def test_nome_que_so_parece_saudacao_continua_valendo(nome):
+    assert validar_nome(nome) == nome
+
+
 # ---------- cadastro (numero desconhecido) ----------
+
+@pytest.mark.parametrize("nome", ["Pão de batata", "Maria da Silva", "João Pedro Silva", "Ana 123", "Ana@", "R2D2",
+                                  "Ana  de  Souza"])
+def test_nome_suspeito(nome):
+    assert nome_suspeito(nome) is True
+
+
+@pytest.mark.parametrize("nome", ["Maria", "Ana Paula", "Ana-Maria", "D'Avila", "José", "Jô", "Pedro Jr.", "李雷"])
+def test_nome_comum_nao_e_suspeito(nome):
+    assert nome_suspeito(nome) is False
+
+
+def _ate_confirmar_nome(db, nome="Pão de batata"):
+    enviar(db, TEL_NOVO, "oi")
+    return enviar(db, TEL_NOVO, nome)
+
+
+def test_nome_suspeito_pede_confirmacao_e_com_sim_segue_o_cadastro(db):
+    r = _ate_confirmar_nome(db)
+    assert r == f"Posso te chamar de *Pão de batata*? {PEDIDO_SIM_NAO}"
+    assert etapa(db, TEL_NOVO) == "cadastro_confirmar_nome" and db.query(Clientes).count() == 0
+    r = enviar(db, TEL_NOVO, "sim")  # sem IA: conversar=nao_deve_chamar
+    assert "Prazer, Pão!" in r and PEDIDO_SIM_NAO in r and etapa(db, TEL_NOVO) == "cadastro_consentimento"
+    enviar(db, TEL_NOVO, "sim")
+    assert db.query(Clientes).one().nome == "Pão de batata"
+
+
+def test_nome_suspeito_com_nao_pergunta_o_nome_de_novo(db):
+    _ate_confirmar_nome(db)
+    assert enviar(db, TEL_NOVO, "não") == "Tudo bem! Então como você se chama?"
+    assert etapa(db, TEL_NOVO) == "cadastro_nome" and db.query(Clientes).count() == 0
+    assert "Prazer, Maria!" in enviar(db, TEL_NOVO, "Maria")
+
+
+def test_nome_suspeito_e_o_tutor_manda_outro_nome(db):
+    _ate_confirmar_nome(db)
+    r = enviar(db, TEL_NOVO, "Maria")  # nem "sim" nem "nao": e um nome novo
+    assert "Prazer, Maria!" in r and etapa(db, TEL_NOVO) == "cadastro_consentimento"
+
+
+def test_nome_suspeito_e_o_tutor_manda_lixo_nao_guarda_o_nome_antigo(db):
+    _ate_confirmar_nome(db)
+    assert "Não entendi seu nome" in enviar(db, TEL_NOVO, "oi")
+    assert etapa(db, TEL_NOVO) == "cadastro_nome"
+    assert "Não entendi seu nome" in enviar(db, TEL_NOVO, "sim")  # o "sim" nao confirma o nome de antes
+    assert db.query(Clientes).count() == 0
+
+
+def test_nome_comum_nao_pede_confirmacao(db):
+    enviar(db, TEL_NOVO, "oi")
+    r = enviar(db, TEL_NOVO, "Ana Paula")
+    assert "Prazer, Ana!" in r and etapa(db, TEL_NOVO) == "cadastro_consentimento"
+
+
+def test_oi_como_nome_pergunta_de_novo_e_nao_avanca(db):
+    enviar(db, TEL_NOVO, "oi")  # o bot pergunta o nome
+    r = enviar(db, TEL_NOVO, "Oi")  # o tutor repete a saudacao
+    assert "Não entendi seu nome" in r and "Prazer" not in r
+    assert etapa(db, TEL_NOVO) == "cadastro_nome"
+    assert "Prazer, Maria!" in enviar(db, TEL_NOVO, "Maria")  # um nome de verdade segue o fluxo
+
 
 def test_cadastro_completo_com_consentimento(db):
     r1 = enviar(db, TEL_NOVO, "oi")
@@ -202,8 +278,62 @@ def test_cadastrar_pet_pelo_bot(db, dados_basicos):
     falso = LLMFalso(RespostaLLM(None, [ChamadaFerramenta("c1", "cadastrar_pet",
                                                           {"nome": "Luna", "especie": "gato"})], {}))
     assert "Confirma o cadastro do pet?" in enviar(db, tel, "quero cadastrar minha gata Luna", conversar=falso)
-    enviar(db, tel, "sim")
+    enviar(db, tel, "sim", conversar=LLMFalso(texto("Quer agendar algo?")))
     assert db.query(Pets).filter(Pets.nome == "Luna", Pets.cliente_id == dados_basicos.cliente.id).count() == 1
+
+
+def _pedir_cadastro_de_luna(db, dados_basicos):
+    """Deixa a conversa esperando o 'sim' do cadastro da gata Luna."""
+    falso = LLMFalso(RespostaLLM(None, [ChamadaFerramenta("c1", "cadastrar_pet",
+                                                          {"nome": "Luna", "especie": "gato"})], {}))
+    enviar(db, dados_basicos.cliente.telefone, "quero cadastrar minha gata Luna", conversar=falso)
+
+
+def test_pet_salvo_no_meio_do_agendamento_ja_continua_o_agendamento(db, dados_basicos):
+    from app.whatsapp.conversa import AVISO_RETOMAR_PET
+    tel = dados_basicos.cliente.telefone
+    _pedir_cadastro_de_luna(db, dados_basicos)
+    recebido = []
+
+    def llm(mensagens, ferramentas, **opcoes):
+        recebido.append([dict(m) for m in mensagens])  # copia: o agente continua a lista
+        return RespostaLLM(None, [ChamadaFerramenta("c1", "agendar", {
+            "servico": "consulta", "pet": "Luna", "inicio": "2026-11-17 10:00"})], {})
+
+    r = enviar(db, tel, "sim", conversar=llm)
+    assert r.startswith("Luna cadastrado(a)! 🐾\n\nConfirma o agendamento?")
+    assert "Quer agendar algum serviço?" not in r
+    assert recebido[0][-2:] == [{"role": "assistant", "content": "Luna cadastrado(a)! 🐾"},
+                                {"role": "user", "content": AVISO_RETOMAR_PET}]
+    assert etapa(db, tel) == "confirmar" and db.query(Agendamentos).count() == 0  # espera o "sim"
+    assert "Agendado" in enviar(db, tel, "sim")  # o segundo "sim" agenda de verdade, para a Luna
+    assert db.query(Agendamentos).one().pet_id == db.query(Pets).filter(Pets.nome == "Luna").one().id
+
+
+def test_pet_salvo_sem_agendamento_em_andamento(db, dados_basicos):
+    tel = dados_basicos.cliente.telefone
+    _pedir_cadastro_de_luna(db, dados_basicos)
+    r = enviar(db, tel, "sim", conversar=LLMFalso(texto("Quer agendar algum serviço para a Luna?")))
+    assert r == "Luna cadastrado(a)! 🐾\n\nQuer agendar algum serviço para a Luna?"
+    assert etapa(db, tel) == "livre"
+
+
+def test_pet_salvo_e_ia_fora_do_ar_mantem_o_texto_de_sempre(db, dados_basicos):
+    from app.ia.llm import ErroLLM
+    tel = dados_basicos.cliente.telefone
+    _pedir_cadastro_de_luna(db, dados_basicos)
+
+    def cai(mensagens, ferramentas, **opcoes):
+        raise ErroLLM("fora")
+    assert enviar(db, tel, "sim", conversar=cai) == "Luna cadastrado(a)! 🐾 Quer agendar algum serviço?"
+    assert db.query(Pets).filter(Pets.nome == "Luna").count() == 1
+
+
+def test_pet_nao_confirmado_nao_chama_a_ia(db, dados_basicos):
+    tel = dados_basicos.cliente.telefone
+    _pedir_cadastro_de_luna(db, dados_basicos)
+    assert "não cadastrei" in enviar(db, tel, "não")  # conversar=nao_deve_chamar: sem IA
+    assert db.query(Pets).filter(Pets.nome == "Luna").count() == 0
 
 
 def test_sim_sem_acao_pendente_nunca_vira_cancelamento_falso(db, dados_basicos):
@@ -221,3 +351,26 @@ def test_sim_sem_acao_pendente_nunca_vira_cancelamento_falso(db, dados_basicos):
 def test_cliente_cadastrado_pelo_painel_nao_passa_pelo_cadastro(db, dados_basicos):
     r = enviar(db, dados_basicos.cliente.telefone, "oi", conversar=LLMFalso(texto("Oi, Maria!")))
     assert r == "Oi, Maria!"
+
+
+def test_ia_propoe_cadastrar_pet_que_ja_existe_e_o_bot_segue_sem_duplicar(db, dados_basicos):
+    """Bug real (Zeca duplicado): a IA tentou cadastrar de novo; agora a ferramenta recusa e nada fica pendente."""
+    tel = dados_basicos.cliente.telefone
+    falso = LLMFalso(
+        RespostaLLM(None, [ChamadaFerramenta("c1", "cadastrar_pet", {"nome": "Rex", "especie": "cao"})], {}),
+        texto("O Rex já está na sua lista! É só me dizer o serviço e o horário."),
+    )
+    r = enviar(db, tel, "sim", conversar=falso)
+    assert r == "O Rex já está na sua lista! É só me dizer o serviço e o horário."
+    assert "Confirma o cadastro" not in r and etapa(db, tel) == "livre"
+    assert db.query(Pets).filter(Pets.cliente_id == dados_basicos.cliente.id, Pets.nome == "Rex").count() == 1
+
+
+def test_sim_do_cadastro_quando_o_pet_ja_foi_criado_nao_duplica_e_continua(db, dados_basicos):
+    tel = dados_basicos.cliente.telefone
+    _pedir_cadastro_de_luna(db, dados_basicos)
+    db.add(Pets(cliente_id=dados_basicos.cliente.id, nome="Luna", especie="gato"))  # criada por outro canal
+    db.commit()
+    r = enviar(db, tel, "sim", conversar=LLMFalso(texto("Quer agendar algum serviço para a Luna?")))
+    assert r.startswith("Luna já está cadastrado(a)! 🐾")
+    assert db.query(Pets).filter(Pets.cliente_id == dados_basicos.cliente.id, Pets.nome == "Luna").count() == 1

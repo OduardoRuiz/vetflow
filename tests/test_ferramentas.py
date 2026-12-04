@@ -4,6 +4,7 @@ conftest (expediente seg-sex 08-12/14-18). Agora = segunda 16/11/2026 08:00.
 O LLM fala por nomes e data/hora; os ids sao resolvidos pelo codigo.
 """
 
+from dataclasses import replace
 from datetime import datetime
 
 import pytest
@@ -294,6 +295,7 @@ def test_executar_cancelar_de_outro_cliente_e_barrado_pelo_servico(db, ctx, dado
 # ---------- cadastrar pet ----------
 
 def test_cadastrar_pet_prepara_e_executa(db, ctx, dados_basicos):
+    ctx = replace(ctx, textos_tutor="minha gata Luna, porte médio")
     r = executar_ferramenta("cadastrar_pet", {"nome": "Luna", "especie": "gato", "porte": "medio"}, ctx)
     assert r["ok"] is True
     for trecho in ("Luna", "gato", "médio", PEDIDO_SIM_NAO):
@@ -305,7 +307,8 @@ def test_cadastrar_pet_prepara_e_executa(db, ctx, dados_basicos):
 
 
 def test_cadastrar_pet_sem_porte(ctx):
-    r = executar_ferramenta("cadastrar_pet", {"nome": "Bob", "especie": "cao"}, ctx)
+    r = executar_ferramenta("cadastrar_pet", {"nome": "Bob", "especie": "cao"},
+                            replace(ctx, textos_tutor="meu cachorro Bob"))
     assert r["ok"] is True and "não informado" in r["resumo"] and "cão" in r["resumo"]
 
 
@@ -313,6 +316,122 @@ def test_cadastrar_pet_sem_porte(ctx):
                                   {"nome": "Bob", "especie": "cao", "porte": "gigante"}, {"especie": "cao"}])
 def test_cadastrar_pet_invalido(ctx, args):
     assert executar_ferramenta("cadastrar_pet", args, ctx)["ok"] is False
+
+
+@pytest.mark.parametrize("nome", ["Cão", "cao", "  CACHORRO ", "Gata", "outro", "Pet"])
+def test_cadastrar_pet_nome_que_e_so_a_especie_vira_pergunta(ctx, nome):
+    """Bug real: o tutor mandou so "Cão" e a IA usou como nome do pet."""
+    r = executar_ferramenta("cadastrar_pet", {"nome": nome, "especie": "cao"}, ctx)
+    assert r["ok"] is False and "NOME" in r["mensagem"] and "acao_pendente" not in r
+
+
+@pytest.mark.parametrize("nome", ["Peteco", "Cãozinho", "Thor Gato", "Luna"])
+def test_cadastrar_pet_nomes_normais_continuam_valendo(ctx, nome):
+    r = executar_ferramenta("cadastrar_pet", {"nome": nome, "especie": "cao"}, replace(ctx, textos_tutor=f"cão {nome}"))
+    assert r["ok"] is True
+
+
+def test_porte_inventado_pela_ia_e_descartado(ctx):
+    """Bug real: o tutor disse so "Jose" e a IA mandou porte "medio"."""
+    r = executar_ferramenta("cadastrar_pet", {"nome": "Jose", "especie": "cao", "porte": "medio"},
+                            replace(ctx, textos_tutor="Cão\nJose"))
+    assert r["ok"] is True and "não informado" in r["resumo"]
+    assert r["acao_pendente"]["args"]["porte"] is None  # nem chega a ser gravado
+
+
+@pytest.mark.parametrize("porte,texto", [
+    ("pequeno", "ele é pequeno"), ("pequeno", "Pequena"), ("pequeno", "porte mini"),
+    ("medio", "porte medio"), ("medio", "MÉDIO"), ("medio", "ela é média"),
+    ("grande", "Grande"), ("grande", "Grand"), ("grande", "porte grandão"),
+])
+def test_porte_que_o_tutor_escreveu_e_mantido(ctx, porte, texto):
+    r = executar_ferramenta("cadastrar_pet", {"nome": "Bob", "especie": "cao", "porte": porte},
+                            replace(ctx, textos_tutor=f"cachorro Bob\n{texto}"))
+    assert r["acao_pendente"]["args"]["porte"] == porte
+
+
+@pytest.mark.parametrize("porte,texto", [
+    ("pequeno", "porte grande"), ("medio", "consulta médica"), ("grande", "ele é pequeno"),
+    ("medio", "assisti uma comédia"), ("grande", "ele é agrandado"),  # a palavra tem que COMECAR no porte
+])
+def test_porte_diferente_do_que_o_tutor_escreveu_e_descartado(ctx, porte, texto):
+    r = executar_ferramenta("cadastrar_pet", {"nome": "Bob", "especie": "cao", "porte": porte},
+                            replace(ctx, textos_tutor=f"cachorro {texto}"))
+    assert r["acao_pendente"]["args"]["porte"] is None
+
+
+@pytest.mark.parametrize("especie", ["cao", "gato"])
+def test_especie_inventada_pela_ia_vira_pergunta(ctx, especie):
+    """Bug real: o tutor disse so "Pro Luiz" e a IA mandou especie "cao"."""
+    r = executar_ferramenta("cadastrar_pet", {"nome": "Luiz", "especie": especie}, replace(ctx, textos_tutor="Pro Luiz"))
+    assert r["ok"] is False and "ESPÉCIE" in r["mensagem"] and "acao_pendente" not in r
+
+
+@pytest.mark.parametrize("especie,texto", [
+    ("cao", "cachorro"), ("cao", "Cão"), ("cao", "minha cadela"), ("cao", "cãozinho"), ("cao", "Cães"),
+    ("cao", "um dog"), ("gato", "gato"), ("gato", "Gata"), ("gato", "gatinho"), ("gato", "Luiz gato medio"),
+    ("gato", "felino"),
+])
+def test_especie_que_o_tutor_escreveu_e_aceita(ctx, especie, texto):
+    r = executar_ferramenta("cadastrar_pet", {"nome": "Luiz", "especie": especie}, replace(ctx, textos_tutor=texto))
+    assert r["ok"] is True
+
+
+@pytest.mark.parametrize("especie,texto", [
+    ("gato", "meu cachorro Luiz"), ("cao", "minha gata Luiz"),  # disse outra especie
+    ("gato", "bagatela"), ("cao", "vocação"),  # a palavra tem que COMECAR na especie
+])
+def test_especie_diferente_da_que_o_tutor_escreveu_e_barrada(ctx, especie, texto):
+    r = executar_ferramenta("cadastrar_pet", {"nome": "Luiz", "especie": especie}, replace(ctx, textos_tutor=texto))
+    assert r["ok"] is False and "ESPÉCIE" in r["mensagem"]
+
+
+def test_especie_outro_nao_e_conferida(ctx):
+    assert executar_ferramenta("cadastrar_pet", {"nome": "Jose", "especie": "outro"},
+                               replace(ctx, textos_tutor="Jose coelho"))["ok"] is True
+
+
+# ---------- horario pedido x horario escolhido ----------
+
+def _agendar(ctx, textos, inicio=TERCA_10):
+    return executar_ferramenta("agendar", {"servico": "consulta", "pet": "Rex", "inicio": inicio},
+                               replace(ctx, textos_tutor=textos))
+
+
+@pytest.mark.parametrize("texto", ["terça 10h", "10hs", "10:00", "10 horas", "10h30", "às 10:30", "10H",
+                                   "10h ou 11h", "quero 11h ou 10h", "dia 17, 10hrs"])
+def test_horario_que_o_tutor_pediu_e_aceito(ctx, texto):
+    assert _agendar(ctx, texto)["ok"] is True
+
+
+@pytest.mark.parametrize("texto", ["banho para o thor amanhã 13hs", "13h", "13H", "11:30", "9hs ou 11hs"])
+def test_horario_diferente_do_pedido_nao_prepara(ctx, texto):
+    """Bug real: o tutor pediu 13h (almoco), a IA escolheu 14:00 e nao avisou."""
+    r = _agendar(ctx, texto)
+    assert r["ok"] is False and "pediu" in r["mensagem"] and "10:00" in r["mensagem"]
+    assert "acao_pendente" not in r
+
+
+def test_o_caso_da_foto_13h_nao_vira_14h(ctx):
+    r = _agendar(ctx, "banho para o thor amanhã 13hs", inicio="2026-11-17 14:00")
+    assert r["ok"] is False and "13h" in r["mensagem"] and "14:00" in r["mensagem"]
+
+
+@pytest.mark.parametrize("texto", ["10", "a primeira", "às duas da tarde", "dia 17", "terça", "pode ser", "",
+                                   "tem 3 horários livres?",  # o "h" de "horários" nao e uma hora
+                                   "113h"])  # numero maior nao vira "13h"
+def test_sem_hora_escrita_com_marca_nao_ha_o_que_conferir(ctx, texto):
+    assert _agendar(ctx, texto)["ok"] is True
+
+
+def test_so_a_ultima_mensagem_do_tutor_conta(ctx):
+    assert _agendar(ctx, "quero às 11h\n10")["ok"] is True  # 11h nao estava livre; ele escolheu 10
+    assert _agendar(ctx, "quero às 10h\n11h")["ok"] is False  # agora ele pediu 11h
+
+
+def test_horario_fora_do_expediente_continua_com_a_mensagem_de_antes(ctx):
+    r = _agendar(ctx, "13h", inicio="2026-11-17 13:00")
+    assert r["ok"] is False and "nao esta livre" in r["mensagem"]
 
 
 # ---------- pendente invalida ----------
@@ -347,3 +466,44 @@ def test_informacoes_clinica_sem_arquivo_vira_ok_false(ctx, monkeypatch):
     monkeypatch.setattr(clinica, "ler_informacoes_clinica", falha)
     r = executar_ferramenta("informacoes_clinica", {}, ctx)
     assert r == {"ok": False, "mensagem": "As informacoes da clinica nao estao disponiveis agora."}
+
+
+# ---------- pet duplicado ----------
+
+def test_cadastrar_pet_que_o_tutor_ja_tem_nao_pede_confirmacao(ctx):
+    """Bug real: depois do "sim" a IA propos cadastrar o Zeca de novo e o tutor ficou com dois."""
+    r = executar_ferramenta("cadastrar_pet", {"nome": "Rex", "especie": "cao"},
+                            replace(ctx, textos_tutor="meu cachorro Rex"))
+    assert r["ok"] is False and "acao_pendente" not in r
+    assert "JÁ tem o pet Rex" in r["mensagem"]
+    assert "na lista de pets" in r["mensagem"] and "sem a palavra" in r["mensagem"]  # a trava barra "cadastrado!"
+
+
+@pytest.mark.parametrize("nome", ["rex", "REX", " Rex ", "Réx"])
+def test_cadastrar_pet_duplicado_ignora_maiusculas_acentos_e_espacos(ctx, nome):
+    r = executar_ferramenta("cadastrar_pet", {"nome": nome, "especie": "cao"},
+                            replace(ctx, textos_tutor="meu cachorro"))
+    assert r["ok"] is False and "JÁ tem" in r["mensagem"]
+
+
+def test_cadastrar_pet_com_nome_de_pet_de_outro_tutor_vale(ctx, outro_cliente):
+    """Mimi e da Bruno; a Maria (ctx) pode ter uma Mimi dela."""
+    r = executar_ferramenta("cadastrar_pet", {"nome": "Mimi", "especie": "gato"},
+                            replace(ctx, textos_tutor="minha gata Mimi"))
+    assert r["ok"] is True and "acao_pendente" in r
+
+
+def test_cadastrar_pet_com_nome_de_pet_inativo_vale(db, ctx, dados_basicos):
+    dados_basicos.pet.ativo = 0
+    db.commit()
+    r = executar_ferramenta("cadastrar_pet", {"nome": "Rex", "especie": "cao"},
+                            replace(ctx, textos_tutor="meu cachorro Rex"))
+    assert r["ok"] is True
+
+
+def test_confirmar_cadastro_repetido_nao_duplica_e_segue_o_fluxo(db, ctx, dados_basicos):
+    """Se o pet apareceu entre a pergunta e o "sim" (painel, duas confirmacoes), nao grava de novo."""
+    from app.ia.ferramentas import PERGUNTA_APOS_PET
+    pendente = {"acao": "cadastrar_pet", "args": {"nome": "Rex", "especie": "cao", "porte": None}}
+    assert executar_acao(pendente, ctx) == f"Rex já está cadastrado(a)! 🐾 {PERGUNTA_APOS_PET}"
+    assert db.query(Pets).filter(Pets.cliente_id == dados_basicos.cliente.id, Pets.nome == "Rex").count() == 1

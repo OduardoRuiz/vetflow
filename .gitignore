@@ -54,5 +54,3 @@ capturas/
 # CLI standalone do Tailwind (executavel de ~100 MB; o CSS gerado em static/css VAI para o Git)
 tailwindcss.exe
 tailwindcss-*
-
-CLAUDE.md
