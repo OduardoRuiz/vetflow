@@ -13,7 +13,7 @@ apresentação (10/12/2026).
 - Webhook real (`POST /webhook/evolution`) com payload `messages.upsert`, token no cabeçalho `apikey`.
 - **IA real** (Mistral, `mistral-small-latest`). Telefones falsos (`5511988000000` a `...009`).
 - Todos pediram **segunda-feira, 07/12**, em horários repetidos de propósito para forçar conflito.
-- Rodei nove vezes: a 1ª para medir, a 2ª com diagnóstico do erro HTTP 400 da Mistral e a 3ª
+- Rodei catorze vezes (nove no PC e cinco na TV Box): a 1ª para medir, a 2ª com diagnóstico do erro HTTP 400 da Mistral e a 3ª
   guardando as conversas completas (seção "Logs das conversas") e a 4ª testando o "sim" solto depois
   do cadastro do pet (seção "4ª rodada"); a 5ª conferiu o script salvo e achou o pet duplicado; a 6ª (10 tutores) e a 7ª (30 tutores, semana seguinte) vieram depois da correção do pet; a 8ª (20) e a 9ª (25) buscaram o meio-termo seguro.
 - Scripts guardados nesta pasta (`teste/carga/`): `estresse.py` (o teste) e `diag_servidor.py` (diagnóstico do 400).
@@ -2560,3 +2560,55 @@ Os US$ 0,24 acumulados são **1,6% do teto de US$ 15/mês**. O custo por mensage
 US$ 0,00015 a 0,00016, e a estimativa feita antes da rodada (US$ 0,06) bateu com o valor real. Com esse custo, uma demonstração de
 100 mensagens custaria cerca de US$ 0,016, e as 1.200 mensagens de um teste como o de 30 tutores repetido várias vezes, cerca de US$ 0,19.
 (Contas feitas sobre os valores informados; o painel da Mistral arredonda.)
+
+---
+
+## 10ª a 14ª rodadas: o mesmo teste na TV Box (04/12/2026)
+
+Teste feito pelo Eduardo no servidor real do projeto (TV Box rk322x, commit `127c264`), com `teste/carga/estresse.py
+--sim-solto` (mais `--dois-dias` para 10 tutores e `--semana` para 20, 25 e 30). Como nas rodadas do PC: **cópia do banco**,
+Evolution falsa (portas 8002 e 8003) e **IA real (Mistral)**. O `vetflow.db` real não foi tocado e o serviço real ficou ativo o
+tempo todo. Uma rodada de cada carga, exceto a de 30, feita duas vezes. Os JSONs e logs de cada rodada ficaram na pasta
+`testes-carga-caixa-2026-12-04` da própria caixa (não estão neste repositório). Os números abaixo foram passados pelo Eduardo;
+**eu não os conferi nos arquivos brutos.**
+
+### Resultados (PC x caixa)
+
+| Item | 10 | 20 | 25 | 30 (rodada 1) | 30 (rodada 2) |
+|---|---|---|---|---|---|
+| Fecharam o agendamento (PC) | 10/10 | 20/20 | 25/25 | 29/30 | – |
+| **Fecharam o agendamento (caixa)** | 10/10 | 20/20 | 25/25 | **30/30** | **30/30** |
+| Mensagens enviadas (caixa) | 87 | 170 | 213 | 245 | 254 |
+| Mensagens perdidas ou sem resposta (caixa) | 0 | 0 | 0 | 0 | 0 |
+| Fila de conexões do banco estourou (PC / caixa) | 0 / 0 | 0 / 0 | 0 / 0 | 3 / 0 | 3 / 0 |
+| Duração (PC / caixa) | 64 / 28 s | 87 / 53 s | 90 / 67 s | 153 / 75 s | 153 / 85 s |
+| Vazão em mensagens por minuto (PC / caixa) | 77 / 189 | 118 / 194 | 135 / 191 | 97 / 197 | 97 / 179 |
+| Resposta ao tutor, mediana (PC / caixa) | 3,3 / 2,3 s | 5,0 / 4,1 s | 7,2 / 5,4 s | 8,6 / 7,2 s | 8,6 / 7,8 s |
+| Resposta ao tutor, p90 (PC / caixa) | 8,3 / 5,4 s | 13,4 / 9,1 s | 18,5 / 10,5 s | 19,8 / 13,5 s | 19,8 / 15,7 s |
+| Resposta ao tutor, máximo (PC / caixa) | 34 / 8 s | 27 / 16 s | 30 / 51 s | 44 / 25 s | 44 / 33 s |
+| Webhook, mediana (PC / caixa) | 1 / 103 ms | 3,5 / 229 ms | 1 / 264 ms | 5 / 280 ms | 5 / 335 ms |
+| Webhook, p95 (PC / caixa) | 225 / 427 ms | 171 / 839 ms | 519 / 909 ms | 2302 / 1108 ms | 2302 / 1360 ms |
+| Erro 400 da Mistral (caixa) | 2 | 0 | 2 | 0 | 0 |
+
+O PC teve uma rodada só de 30 tutores; por isso a coluna do PC se repete nas duas colunas de 30.
+
+Nas duas máquinas, em todas as rodadas, deu **zero** em: respostas HTTP diferentes de 200, "database is locked", erro 429,
+sobreposição de agendamento, mesmo profissional no mesmo horário, tutor com mais de um agendamento, violação de chave
+estrangeira e conversa parada fora da etapa "livre". A integridade do banco ficou "ok".
+
+### Conclusões
+
+- **A caixa aguenta a mesma carga que o PC.** De 10 a 30 tutores simultâneos: nenhuma mensagem nem agendamento perdido, banco íntegro.
+- **Fila de conexões:** no PC estourou com 30 tutores; na caixa não estourou nas duas rodadas de 30. Como foram só duas rodadas,
+  **não dá para dizer que o limite subiu**. O backlog dessa correção continua valendo.
+- **Vazão da caixa constante** (cerca de 180 a 197 mensagens por minuto em todas as rodadas), sem a queda que o PC teve com 30.
+  Isso sugere que o limite está no ritmo da IA (Mistral) e não na caixa.
+- **Mais rápida no total:** provavelmente porque a Mistral estava mais rápida agora do que quando o PC foi testado, e não porque
+  a caixa seja mais forte.
+- **Webhook mais lento na caixa** (100 a 335 ms de mediana, contra 1 a 5 ms no PC), esperado num processador de TV Box. Continua
+  longe de causar timeout.
+- **Pontos de atenção:** o erro 400 da Mistral (bug do histórico, no backlog) apareceu 2 vezes na rodada de 10 e 2 na de 25; e com
+  25 tutores a resposta máxima foi de 51 s, contra 30 s no PC (causa não investigada).
+- **Recursos da caixa:** pico de cerca de 265 MB de RAM em uso, load até 3,6 e 71 °C, sem falta de memória e sem travar.
+- **Custo:** 5 rodadas com a Mistral real (85 tutores nas quatro primeiras mais 30 na segunda de 30, 115 conversas no total).
+  Conferir o valor real no painel da Mistral.
