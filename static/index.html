@@ -42,16 +42,15 @@
 <body class="min-h-screen">
 
   <!-- ================= LOGIN ================= -->
-  <main id="tela-login" class="hidden min-h-screen p-4 sm:p-6">
-    <section class="relative mx-auto flex min-h-[calc(100vh-3rem)] max-w-6xl flex-col overflow-hidden rounded-2xl border-2 border-tinta bg-linear-to-b from-turquesa to-petroleo p-6 shadow-solido sm:p-10 lg:flex-row lg:items-center">
-      <div class="relative z-10 flex-1">
-        <p class="text-xs font-medium uppercase tracking-[1px] text-white/80">Painel da clínica</p>
-        <h1 class="mt-3 font-titulo text-6xl uppercase leading-[0.9] tracking-tight sm:text-8xl">
-          <span class="text-tinta">Cuidado</span><br><span class="text-white">com painel</span>
-        </h1>
-        <p class="mt-5 max-w-sm text-base leading-relaxed text-white/90">Agenda, pedidos e recompras do VetFlow num lugar só. Entre com seu e-mail da clínica.</p>
+  <main id="tela-login" class="hidden min-h-screen bg-linear-to-b from-turquesa to-petroleo p-4">
+    <div class="mx-auto flex min-h-[calc(100vh-2rem)] w-full max-w-sm flex-col items-center justify-center">
+      <!-- O gato tem contorno branco: sem borda no card, ele parece sair do painel -->
+      <img src="img/gato/gato-login.png" alt="Gato mascote do VetFlow com um copo de café" class="relative z-10 -mb-px w-56 select-none sm:w-64" draggable="false">
+      <section class="w-full rounded-2xl bg-white p-6 shadow-solido sm:p-8">
+        <h1 class="text-center font-titulo text-3xl uppercase leading-[0.95] tracking-tight sm:text-4xl">Bem-vindo<br>ao <span class="text-turquesa">VetFlow</span></h1>
+        <p class="mx-auto mt-3 max-w-xs text-center text-sm leading-relaxed text-tinta/80">Agenda, pedidos e recompras num lugar só. Entre com seu e-mail da clínica.</p>
 
-        <form id="form-login" class="mt-8 max-w-sm space-y-4 rounded-xl border-2 border-tinta bg-white p-5 shadow-solido">
+        <form id="form-login" class="mt-6 space-y-4">
           <label class="block">
             <span class="text-[11px] font-medium uppercase tracking-[1px]">E-mail</span>
             <input name="email" type="email" required autocomplete="username" class="mt-1 w-full rounded-xl border-2 border-tinta bg-white px-3 py-2.5 outline-none focus:ring-4 focus:ring-turquesa/50">
@@ -63,16 +62,18 @@
           <p id="erro-login" class="hidden rounded-lg border-2 border-tinta bg-gelo px-3 py-2 text-sm font-medium"></p>
           <button class="w-full rounded-full border-2 border-tinta bg-coral px-5 py-3 font-titulo uppercase tracking-tight text-tinta shadow-solido transition duration-200 ease-out hover:-translate-y-0.5 hover:shadow-solido-sm active:translate-y-0">Entrar →</button>
         </form>
-      </div>
-      <div data-ilustracao class="pointer-events-auto relative -mb-10 mt-8 w-72 self-end sm:w-96 lg:-mb-24 lg:mt-0 lg:w-[30rem]"></div>
-    </section>
+      </section>
+    </div>
   </main>
 
   <!-- ================= APP ================= -->
   <div id="tela-app" class="hidden">
     <header class="sticky top-0 z-30 border-b-2 border-tinta bg-gelo/95 backdrop-blur">
-      <div class="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
-        <a href="#" class="font-titulo text-2xl uppercase tracking-tight">Vet<span class="text-turquesa">Flow</span></a>
+      <div class="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2 sm:py-3">
+        <a href="#" class="flex items-center gap-2.5 font-titulo text-2xl uppercase tracking-tight">
+          <img src="img/logo.jpg" alt="" class="size-9 rounded-full border-2 border-tinta sm:size-11" draggable="false">
+          <span>Vet<span class="text-turquesa">Flow</span></span>
+        </a>
         <div class="flex items-center gap-3">
           <span id="usuario-nome" class="hidden rounded-full border-2 border-tinta bg-white px-3 py-1 text-xs font-medium uppercase tracking-[1px] sm:inline"></span>
           <button id="botao-sair" class="rounded-full border-2 border-tinta bg-tinta px-4 py-1.5 text-sm font-medium text-white transition hover:-translate-y-0.5">Sair</button>
@@ -82,26 +83,24 @@
 
     <main class="mx-auto max-w-6xl space-y-8 px-4 py-6">
       <!-- HERO -->
-      <section class="relative overflow-hidden rounded-2xl border-2 border-tinta bg-linear-to-b from-turquesa to-petroleo p-6 shadow-solido sm:p-10">
-        <button id="botao-rodar-hero" title="Roda agora a rotina das 12h" class="absolute right-4 top-4 z-20 flex size-24 flex-col items-center justify-center rounded-full border-2 border-tinta bg-tinta text-center text-[11px] font-medium uppercase leading-tight tracking-[1px] text-white shadow-solido-turquesa transition duration-200 ease-out hover:-translate-y-0.5 sm:size-28">
-          <span class="text-2xl leading-none">↻</span>Rodar<br>recompras
-        </button>
-        <div class="relative z-10 max-w-xl pr-24">
+      <section class="relative overflow-hidden rounded-2xl border-2 border-tinta bg-linear-to-b from-turquesa to-petroleo p-5 shadow-solido sm:p-10">
+        <div class="relative z-10 max-w-xl">
           <p id="hero-data" class="text-xs font-medium uppercase tracking-[1px] text-white/80"></p>
-          <h1 class="mt-3 font-titulo text-5xl uppercase leading-[0.9] tracking-tight sm:text-7xl lg:text-8xl">
+          <h1 class="mt-3 font-titulo text-3xl uppercase leading-[0.95] tracking-tight [overflow-wrap:anywhere] sm:text-5xl lg:text-6xl">
             <span id="hero-saudacao" class="text-tinta">Bom dia</span><br><span id="hero-nome" class="text-white"></span>
           </h1>
           <p class="mt-4 max-w-md text-base text-white/90">Seu dia na clínica num olhar: agenda, pedidos da loja e recompras esperando o sim dos tutores.</p>
         </div>
-        <div data-ilustracao class="pointer-events-auto absolute -bottom-16 -right-6 hidden w-80 md:block lg:-bottom-20 lg:w-[26rem]"></div>
-        <p class="relative z-10 mt-10 text-[11px] font-medium uppercase tracking-[1px] text-white/70">Atendimento 24/7 pelo WhatsApp · o bot pergunta, o tutor confirma</p>
+        <img src="img/gato/gato-sistema.png" alt="Gato mascote do VetFlow usando o notebook" class="absolute bottom-0 right-4 hidden w-72 select-none md:block lg:right-10 lg:w-[26rem]" draggable="false">
+        <p class="relative z-10 mt-6 sm:mt-10 md:max-w-[52%] lg:max-w-none text-[11px] font-medium uppercase tracking-[1px] text-white/70">Atendimento 24/7 pelo WhatsApp · o bot pergunta, o tutor confirma</p>
       </section>
 
       <!-- NUMEROS -->
-      <section id="numeros" class="grid grid-cols-2 gap-4 lg:grid-cols-4"></section>
+      <section id="numeros" class="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4"></section>
 
       <!-- ABAS -->
-      <nav id="abas" class="-mx-4 flex gap-2 overflow-x-auto px-4 pb-2" aria-label="Seções do painel"></nav>
+      <!-- Fica colada abaixo do cabeçalho (54px no celular, 70px no resto) ao rolar; o fundo evita que o conteúdo apareça por trás -->
+      <nav id="abas" class="sticky top-[54px] z-20 -mx-4 flex gap-2 overflow-x-auto bg-gelo px-4 pb-2.5 pt-2.5 sm:top-[70px] sm:pb-3 sm:pt-3 [scrollbar-width:none]" aria-label="Seções do painel"></nav>
 
       <section id="conteudo" class="min-h-[40vh]"></section>
     </main>
@@ -116,6 +115,6 @@
     <p id="aviso-texto" class="rounded-full border-2 border-tinta bg-tinta px-5 py-3 text-sm font-medium text-white shadow-solido-turquesa"></p>
   </div>
 
-  <script src="js/painel.js"></script>
+  <script src="js/painel.js?v=20261204"></script>
 </body>
 </html>

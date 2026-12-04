@@ -52,7 +52,9 @@ def h_atendente(db):
 
 def test_sem_login_401_e_atendente_403(client, h_atendente):
     for metodo, rota in (("get", "/produtos"), ("get", "/pedidos"), ("get", "/recorrencias"),
-                         ("post", "/recorrencias/rodar"), ("get", "/relatorios/resumo")):
+                         ("post", "/recorrencias/rodar"), ("get", "/relatorios/resumo"),
+                         ("get", "/relatorios/agendamentos?inicio=2026-11-01&fim=2026-11-30"),
+                         ("get", "/recorrencias/previsao?data=2026-12-16")):
         assert getattr(client, metodo)(rota).status_code == 401
         assert getattr(client, metodo)(rota, headers=h_atendente).status_code == 403
 
@@ -104,6 +106,17 @@ def test_pedido_erros_de_negocio_viram_http(client, h, loja):
     assert client.post("/pedidos/999/cancelar", headers=h).status_code == 404
 
 
+def test_previsao_de_lembretes_no_painel(client, h, db, loja):
+    rec = recorrencias.criar_recorrencia(db, loja.cliente.id, loja.racao.id, 1, 30, "retirada", None, AGORA)
+    dia = rec.proxima_data                                                    # 30 dias depois de hoje
+    saida = client.get(f"/recorrencias/previsao?data={dia}", headers=h).json()
+    assert [r["id"] for r in saida] == [rec.id]
+    assert saida[0]["cliente_nome"] == "Maria Silva"
+    assert client.get("/recorrencias/previsao?data=2026-11-20", headers=h).json() == []
+    assert client.get("/recorrencias/previsao", headers=h).status_code == 422          # sem data
+    assert client.get("/recorrencias/previsao?data=15-12-2026", headers=h).status_code == 422   # formato errado
+
+
 def test_recorrencias_painel_antecipar_e_rodar(client, h, db, loja, monkeypatch):
     enviados = []
     monkeypatch.setattr(cliente_evolution, "enviar_texto", lambda tel, txt: enviados.append(tel))
@@ -138,3 +151,19 @@ def test_relatorio_de_vendas_e_resumo(client, h, db, loja):
 def test_painel_e_servido_em_painel(client):
     assert client.get("/painel/").status_code == 200
     assert client.get("/", follow_redirects=False).headers["location"] == "/painel/"
+
+
+def test_relatorio_de_agendamentos_rota(client, h, db, dados_basicos):
+    from app.models import Agendamentos
+    c = dados_basicos
+    for inicio, status in (("2026-11-10 09:00", "concluido"), ("2026-11-11 09:00", "cancelado")):
+        db.add(Agendamentos(cliente_id=c.cliente.id, pet_id=c.pet.id, servico_id=c.servico_consulta.id,
+                            profissional_id=c.veterinario.id, data_hora_inicio=inicio,
+                            data_hora_fim=inicio[:-5] + "10:00", status=status, origem="painel"))
+    db.commit()
+    url = "/relatorios/agendamentos?inicio=2026-11-01&fim=2026-11-30"
+    assert client.get(url, headers=h).json()["total"] == 2
+    r = client.get(f"{url}&status=cancelado&servico_id={c.servico_consulta.id}", headers=h).json()
+    assert (r["total"], r["por_dia"]) == (1, [{"dia": "2026-11-11", "quantidade": 1}])
+    assert client.get(f"{url}&status=inventado", headers=h).status_code == 422
+    assert client.get("/relatorios/agendamentos?inicio=2026-11-30&fim=2026-11-01", headers=h).status_code == 422

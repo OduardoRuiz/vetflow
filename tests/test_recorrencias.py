@@ -92,6 +92,74 @@ def test_vencidas_ignoram_produto_inativo_e_cliente_inativo(db, loja):
     assert recorrencias.listar_vencidas(db, AGORA) == []
 
 
+# ---------- previsao de lembretes (so leitura) ----------
+
+def ids_previstos(db, dia):
+    return [r.id for r in recorrencias.lembretes_previstos(db, dia, AGORA)]
+
+
+def test_previsao_dia_exato_e_repeticoes_pelo_intervalo(db, loja):
+    r = nova(db, loja, intervalo=7, primeira=date(2026, 11, 20))
+    assert ids_previstos(db, date(2026, 11, 19)) == []           # antes do 1o lembrete
+    assert ids_previstos(db, date(2026, 11, 20)) == [r.id]       # o 1o
+    assert ids_previstos(db, date(2026, 11, 21)) == []           # entre dois lembretes
+    assert ids_previstos(db, date(2026, 11, 27)) == [r.id]       # +7
+    assert ids_previstos(db, date(2026, 12, 4)) == [r.id]        # +14
+
+
+def test_previsao_de_atrasada_conta_o_intervalo_a_partir_de_hoje(db, loja):
+    """Vencida em 10/11 sai HOJE (16/11); o proximo e hoje + intervalo, nao 20/11."""
+    r = nova(db, loja, intervalo=10, primeira=date(2026, 11, 10))
+    assert ids_previstos(db, date(2026, 11, 16)) == [r.id]
+    assert ids_previstos(db, date(2026, 11, 20)) == []
+    assert ids_previstos(db, date(2026, 11, 26)) == [r.id]
+
+
+def test_previsao_de_hoje_e_igual_as_vencidas(db, loja):
+    nova(db, loja, primeira=date(2026, 11, 16))
+    nova(db, loja, primeira=date(2026, 11, 10), produto=loja.areia)
+    nova(db, loja, primeira=date(2026, 11, 17))
+    assert ids_previstos(db, date(2026, 11, 16)) == [r.id for r in recorrencias.listar_vencidas(db, AGORA)]
+    assert len(ids_previstos(db, date(2026, 11, 16))) == 2
+
+
+def test_previsao_de_data_passada_e_vazia(db, loja):
+    nova(db, loja, intervalo=1, primeira=date(2026, 11, 10))
+    assert ids_previstos(db, date(2026, 11, 15)) == []
+
+
+def test_previsao_intervalo_de_um_dia_sai_todo_dia(db, loja):
+    r = nova(db, loja, intervalo=1, primeira=date(2026, 11, 17))
+    assert [ids_previstos(db, date(2026, 11, d)) for d in (16, 17, 18, 30)] == [[], [r.id], [r.id], [r.id]]
+
+
+def test_previsao_ignora_pausada_cliente_que_pediu_parar_e_produto_inativo(db, loja):
+    pausada = nova(db, loja, primeira=date(2026, 12, 15))
+    recorrencias.definir_ativa(db, pausada.id, False)
+    assert ids_previstos(db, date(2026, 12, 15)) == []
+    recorrencias.definir_ativa(db, pausada.id, True)
+    assert ids_previstos(db, date(2026, 12, 15)) == [pausada.id]
+
+    loja.cliente.aceita_lembretes = 0
+    db.commit()
+    assert ids_previstos(db, date(2026, 12, 15)) == []
+    loja.cliente.aceita_lembretes = 1
+    loja.racao.ativo = 0
+    db.commit()
+    assert ids_previstos(db, date(2026, 12, 15)) == []
+    loja.racao.ativo = 1
+    loja.cliente.ativo = 0
+    db.commit()
+    assert ids_previstos(db, date(2026, 12, 15)) == []
+
+
+def test_previsao_so_le_nao_avanca_nem_grava(db, loja):
+    r = nova(db, loja, intervalo=7, primeira=date(2026, 11, 20))
+    ids_previstos(db, date(2026, 11, 27))
+    assert recorrencias.listar_recorrencias(db)[0].proxima_data == "2026-11-20"
+    assert recorrencias.listar_recorrencias(db)[0].id == r.id
+
+
 def test_avancar_e_antecipar(db, loja):
     r = nova(db, loja, intervalo=30, primeira=date(2026, 11, 1))
     assert recorrencias.avancar_recorrencia(db, r.id, AGORA).proxima_data == "2026-12-16"

@@ -560,6 +560,47 @@ class RelatorioVendas(BaseModel):
     por_dia: list[VendaPorDia]
 
 
+StatusAgendamento = Literal["agendado", "confirmado", "concluido", "cancelado", "faltou"]
+
+
+class AgendamentosPorStatus(BaseModel):
+    status: StatusAgendamento
+    quantidade: int
+
+
+class AgendamentosPorServico(BaseModel):
+    servico_nome: str
+    quantidade: int
+
+
+class AgendamentosPorDia(BaseModel):
+    dia: str  # 'YYYY-MM-DD'
+    quantidade: int
+
+
+class AgendamentosPorDiaSemana(BaseModel):
+    dia_semana: int  # 0 = segunda ... 6 = domingo
+    quantidade: int
+
+
+class AgendamentosPorHora(BaseModel):
+    hora: int  # 0 a 23
+    quantidade: int
+
+
+class RelatorioAgendamentos(BaseModel):
+    """Agendamentos no periodo (inicio e fim inclusive), com filtros opcionais de status e servico"""
+
+    inicio: str
+    fim: str
+    total: int
+    por_status: list[AgendamentosPorStatus]
+    por_servico: list[AgendamentosPorServico]
+    por_dia: list[AgendamentosPorDia]
+    por_dia_semana: list[AgendamentosPorDiaSemana]
+    por_hora: list[AgendamentosPorHora]
+
+
 class ResumoPainel(BaseModel):
     """Numeros do topo do painel"""
 

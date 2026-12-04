@@ -92,24 +92,46 @@ def definir_ativa(db: Session, recorrencia_id: int, ativa: bool, cliente_id: int
     return _para_detalhe(db, rec)
 
 
+def _que_podem_lembrar(db: Session):
+    """Consulta base da rotina: ativa, de cliente ativo que ACEITA lembretes e de produto ativo."""
+    return (
+        db.query(Recorrencias)
+        .join(Clientes, Clientes.id == Recorrencias.cliente_id)
+        .join(Produtos, Produtos.id == Recorrencias.produto_id)
+        .filter(Recorrencias.ativa == 1, Clientes.ativo == 1, Clientes.aceita_lembretes == 1, Produtos.ativo == 1)
+    )
+
+
 def listar_vencidas(db: Session, agora: datetime) -> list[RecorrenciaDetalhe]:
     """Ativas com proxima_data <= hoje, de clientes ativos que ACEITAM lembretes e produto ativo."""
     hoje = agora.date().strftime(FORMATO_DATA)
     linhas = (
-        db.query(Recorrencias)
-        .join(Clientes, Clientes.id == Recorrencias.cliente_id)
-        .join(Produtos, Produtos.id == Recorrencias.produto_id)
-        .filter(
-            Recorrencias.ativa == 1,
-            Recorrencias.proxima_data <= hoje,
-            Clientes.ativo == 1,
-            Clientes.aceita_lembretes == 1,
-            Produtos.ativo == 1,
-        )
+        _que_podem_lembrar(db)
+        .filter(Recorrencias.proxima_data <= hoje)
         .order_by(Recorrencias.proxima_data, Recorrencias.id)
         .all()
     )
     return [_para_detalhe(db, r) for r in linhas]
+
+
+def lembretes_previstos(db: Session, data_alvo: date, agora: datetime) -> list[RecorrenciaDetalhe]:
+    """Recompras que a rotina das 12h vai lembrar em `data_alvo` (so leitura, nao envia nem grava).
+
+    Usa a mesma regra de quem pode receber que listar_vencidas. O 1o lembrete sai em
+    max(proxima_data, hoje); depois a rotina avanca para (dia do envio + intervalo), entao os
+    seguintes saem a cada `intervalo_dias`. Simplificacao: supoe que a rotina de hoje ainda vai
+    rodar e que nada atrasa (conversa ocupada, WhatsApp fora do ar). Data passada: lista vazia.
+    """
+    hoje = agora.date()
+    if data_alvo < hoje:
+        return []
+    previstas = []
+    for rec in _que_podem_lembrar(db).order_by(Recorrencias.proxima_data, Recorrencias.id).all():
+        primeiro = max(datetime.strptime(rec.proxima_data, FORMATO_DATA).date(), hoje)
+        dias = (data_alvo - primeiro).days
+        if dias >= 0 and dias % rec.intervalo_dias == 0:
+            previstas.append(_para_detalhe(db, rec))
+    return previstas
 
 
 def avancar_recorrencia(db: Session, recorrencia_id: int, agora: datetime) -> RecorrenciaDetalhe:

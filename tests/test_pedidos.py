@@ -318,3 +318,75 @@ def test_resumo_do_painel(db, loja, dados_basicos):
     assert r.vendas_mes_centavos == 18990
     assert r.produtos_estoque_baixo == 2   # areia (2) e xampu (0); racao tem 9
     assert r.recorrencias_vencidas == 0
+
+
+# ---------- relatorio de agendamentos ----------
+
+def marcar(db, c, servico, inicio, status="agendado"):
+    db.add(Agendamentos(cliente_id=c.cliente.id, pet_id=c.pet.id, servico_id=servico.id,
+                        profissional_id=c.veterinario.id if servico is c.servico_consulta else c.esteticista.id,
+                        data_hora_inicio=inicio, data_hora_fim=inicio[:-5] + "18:00", status=status,
+                        origem="painel"))
+    db.commit()
+
+
+@pytest.fixture
+def agenda_cheia(db, dados_basicos):
+    c = dados_basicos
+    marcar(db, c, c.servico_consulta, "2026-11-10 09:00", "concluido")
+    marcar(db, c, c.servico_consulta, "2026-11-10 10:00", "cancelado")
+    marcar(db, c, c.servico_banho, "2026-11-12 14:00", "concluido")
+    marcar(db, c, c.servico_banho, "2026-11-12 15:00", "faltou")
+    marcar(db, c, c.servico_banho, "2026-11-30 14:00", "agendado")
+    marcar(db, c, c.servico_consulta, "2026-11-01 09:00", "agendado")    # primeiro dia do periodo
+    marcar(db, c, c.servico_consulta, "2026-11-01 10:00", "agendado")
+    marcar(db, c, c.servico_consulta, "2026-10-31 09:00", "concluido")   # fora do periodo
+    marcar(db, c, c.servico_consulta, "2026-12-01 09:00", "agendado")    # fora do periodo
+    return c
+
+
+def test_relatorio_agendamentos_periodo_inclui_primeiro_e_ultimo_dia(db, agenda_cheia):
+    r = relatorios.relatorio_agendamentos(db, date(2026, 11, 1), date(2026, 11, 30))
+    assert r.total == 7
+    assert [(x.status, x.quantidade) for x in r.por_status] == [
+        ("agendado", 3), ("confirmado", 0), ("concluido", 2), ("cancelado", 1), ("faltou", 1)]
+    assert [(x.dia, x.quantidade) for x in r.por_dia] == [("2026-11-01", 2), ("2026-11-10", 2), ("2026-11-12", 2),
+                                                           ("2026-11-30", 1)]
+    # mais agendado primeiro (Consulta 4 antes de Banho 3, mesmo o "B" vindo antes no alfabeto)
+    assert [(x.servico_nome, x.quantidade) for x in r.por_servico] == [("Consulta veterinaria", 4),
+                                                                      ("Banho e tosa", 3)]
+    assert (r.inicio, r.fim) == ("2026-11-01", "2026-11-30")
+    # seg..dom: 30/11 (seg) 1, 10/11 (ter) 2, 12/11 (qui) 2, 01/11 (dom) 2
+    assert [x.quantidade for x in r.por_dia_semana] == [1, 2, 0, 2, 0, 0, 2]
+    assert [x.dia_semana for x in r.por_dia_semana] == [0, 1, 2, 3, 4, 5, 6]
+    assert [(x.hora, x.quantidade) for x in r.por_hora] == [(9, 2), (10, 2), (14, 2), (15, 1)]
+
+
+def test_relatorio_agendamentos_filtra_por_status(db, agenda_cheia):
+    r = relatorios.relatorio_agendamentos(db, date(2026, 11, 1), date(2026, 11, 30), status="concluido")
+    assert r.total == 2
+    assert {x.status: x.quantidade for x in r.por_status}["concluido"] == 2
+    assert sum(x.quantidade for x in r.por_status) == 2
+    assert [(x.servico_nome, x.quantidade) for x in r.por_servico] == [("Banho e tosa", 1),
+                                                                      ("Consulta veterinaria", 1)]
+
+
+def test_relatorio_agendamentos_filtra_por_servico(db, agenda_cheia):
+    r = relatorios.relatorio_agendamentos(db, date(2026, 11, 1), date(2026, 11, 30),
+                                          servico_id=agenda_cheia.servico_consulta.id)
+    assert r.total == 4
+    assert [x.servico_nome for x in r.por_servico] == ["Consulta veterinaria"]
+    assert [x.dia for x in r.por_dia] == ["2026-11-01", "2026-11-10"]
+
+
+def test_relatorio_agendamentos_status_e_servico_juntos(db, agenda_cheia):
+    r = relatorios.relatorio_agendamentos(db, date(2026, 11, 1), date(2026, 11, 30), status="faltou",
+                                          servico_id=agenda_cheia.servico_banho.id)
+    assert (r.total, [x.dia for x in r.por_dia]) == (1, ["2026-11-12"])
+
+
+def test_relatorio_agendamentos_vazio(db, dados_basicos):
+    r = relatorios.relatorio_agendamentos(db, date(2026, 11, 1), date(2026, 11, 30))
+    assert (r.total, r.por_servico, r.por_dia, r.por_hora) == (0, [], [], [])
+    assert [x.quantidade for x in r.por_dia_semana] == [0] * 7
+    assert [x.quantidade for x in r.por_status] == [0, 0, 0, 0, 0]

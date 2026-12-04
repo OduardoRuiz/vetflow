@@ -24,9 +24,11 @@ from app.schemas import (
     ProdutoEntrada,
     ProdutoSaida,
     RecorrenciaDetalhe,
+    RelatorioAgendamentos,
     RelatorioVendas,
     ResultadoLembretes,
     ResumoPainel,
+    StatusAgendamento,
     StatusPedido,
 )
 from app.servicos import pedidos as servico_pedidos
@@ -112,6 +114,12 @@ def rota_listar_recorrencias(so_ativas: bool = True, db: Session = Depends(get_d
     return servico_recorrencias.listar_recorrencias(db, so_ativas=so_ativas)
 
 
+@router.get("/recorrencias/previsao", response_model=list[RecorrenciaDetalhe])
+def rota_previsao_lembretes(data: date, db: Session = Depends(get_db), admin: Admin = None):
+    """Quais lembretes a rotina das 12h vai mandar em `data` (AAAA-MM-DD). So leitura."""
+    return servico_recorrencias.lembretes_previstos(db, data, relogio.agora_local())
+
+
 @router.post("/recorrencias/{recorrencia_id}/pausar", response_model=RecorrenciaDetalhe)
 def rota_pausar_recorrencia(recorrencia_id: int, db: Session = Depends(get_db), admin: Admin = None):
     return servico_recorrencias.definir_ativa(db, recorrencia_id, False)
@@ -146,3 +154,17 @@ def rota_vendas(inicio: date, fim: date, db: Session = Depends(get_db), admin: A
     if fim < inicio:
         raise HTTPException(status_code=422, detail="O fim do periodo precisa ser depois do inicio.")
     return servico_relatorios.relatorio_vendas(db, inicio, fim)
+
+
+@router.get("/relatorios/agendamentos", response_model=RelatorioAgendamentos)
+def rota_relatorio_agendamentos(
+    inicio: date,
+    fim: date,
+    status: StatusAgendamento | None = None,
+    servico_id: int | None = None,
+    db: Session = Depends(get_db),
+    admin: Admin = None,
+):
+    if fim < inicio:
+        raise HTTPException(status_code=422, detail="O fim do periodo precisa ser depois do inicio.")
+    return servico_relatorios.relatorio_agendamentos(db, inicio, fim, status, servico_id)

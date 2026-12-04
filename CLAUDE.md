@@ -63,6 +63,9 @@ custo próximo de zero. O schema.sql é a fonte da verdade do banco.
    pet, travas da LIÇÃO 4 (nome/porte/espécie/horário), data crua e nome no
    cadastro ............ CONCLUÍDA (700 testes). Validados no WhatsApp: retomada,
    espécie, horário e nome. Ainda NÃO validados lá: porte e data crua.
+8. Painel novo visual + relatório de agendamentos (04/12/2026) ....
+   CONCLUÍDA (714 testes): login, cabeçalho, hero, abas e todas as seções redesenhados
+   (ver "Painel: visual e filtros").
 
 ## Loja e recompra (como funciona)
 - Pedido: baixa de estoque atômica (UPDATE ... WHERE estoque >= q) na mesma
@@ -100,6 +103,23 @@ custo próximo de zero. O schema.sql é a fonte da verdade do banco.
   standalone (tailwindcss -i src/index.css -o static/css/painel.css --minify),
   trocar o <script>/<style> por <link href="css/painel.css"> e commitar o .css.
 - Servidor de teste do painel: .claude/launch.json (porta 8001, agendador desligado).
+
+## Painel: visual e filtros (04/12/2026)
+- Mascote: static/img/gato/gato-<pose>.png (login, clinica, sistema, agendas, alertas, pet-shop,
+  sucesso) e static/img/logo.jpg. vazioGato(pose, texto, dica) mostra o gato nos estados vazios.
+- Login: gradiente na tela inteira + card branco sem borda. Hero com o gato "sistema" (some no celular).
+- Cartões de números: 1 coluna no celular. Abas colam abaixo do cabeçalho ao rolar (54px / 70px).
+- Clientes: LGPD é só um check ao lado do nome (hover mostra o aceite) + busca digitável.
+- Pedidos: select de filtro (padrão "Em aberto"; todos os status). Produtos: filtro "estoque baixo".
+- Recompras: busca por produto/tutor e filtro por data futura ("quais lembretes saem no dia X?"):
+  GET /recorrencias/previsao?data= (servicos/recorrencias.lembretes_previstos).
+- Relatório: chave Vendas | Agendamentos, atalhos de período (Hoje, 7 dias, Este mês, Mês passado).
+  Agendamentos (só admin): GET /relatorios/agendamentos (inicio, fim, status, servico_id) em
+  servicos/relatorios.py; gráficos por dia, status (rosca), serviços (top 6 + "Outros"), dia da
+  semana e horário de pico; o laranja marca o maior valor.
+- Cache: o script do index.html leva ?v=AAAAMMDD; ao mudar o painel.js, trocar o número.
+- O banco local tem recompras SIMULADAS (para testar a previsão): se um servidor com agendador
+  usar este banco, os lembretes saem de verdade. Pausar antes de usar em produção.
 
 ## IA (como funciona e lições aprendidas)
 - LLM: Mistral pela API (formato OpenAI de chat), modelo mistral-small-latest.
@@ -159,12 +179,15 @@ custo próximo de zero. O schema.sql é a fonte da verdade do banco.
   {"number", "text"} (conferido no código-fonte da Evolution v2).
 - Ignorados: fromMe, grupos (@g.us), status (@broadcast), só @lid sem número.
 - Telefone do JID: só 55 + 12/13 dígitos (não usar normalizar_telefone).
+- Servidor (TV box): túnel FIXO configurado em 04/12/2026 (o endereço não muda mais; ele fica só na
+  Evolution e no servidor, não escrever aqui nem no repositório público).
 - Dev: FastAPI no PC + cloudflared quick tunnel; o endereço muda a cada
   reinício e o webhook precisa ser atualizado.
 
 ## Pendências (deixar para o fim)
 - Compilar o CSS do painel com o CLI do Tailwind (ver "Loja e recompra").
-- Decidir endereço fixo para a apresentação (FastAPI no servidor ou túnel com nome).
+- Painel, antes de hospedar: apagar ilustracaoCao (sem uso) e a referência a botao-rodar-hero em
+  painel.js; trocar a senha de teste do admin local por uma forte; pausar as recompras simuladas.
 - Se começarem a chegar mensagens só com @lid, achar outra forma de obter o telefone.
 - Testar ao vivo no WhatsApp: "parar"/"voltar" e o lembrete de recompra pelo agendador.
 - Histórico da IA: a retomada (pet/endereço) e o "Sim" solto perdem o contexto em conversa
@@ -184,6 +207,6 @@ custo próximo de zero. O schema.sql é a fonte da verdade do banco.
   Duas mensagens do mesmo telefone em milissegundos rodam em paralelo.
 - Modelo: mantido mistral-small-latest. DECIDIDO (03/12/2026) não trocar para o medium agora
   (não resolve o histórico e as travas foram afinadas com o small).
-- Relatório de agendamentos no painel (hoje só existe o de vendas da loja).
-  Definir com o Eduardo o que mostrar (período, por serviço, status etc.) e quais
-  papéis acessam; a conta fica em servicos/relatorios.py, como o de vendas.
+- Relatório de agendamentos: FEITO (04/12/2026), só admin. GET /relatorios/agendamentos
+  (inicio, fim, status, servico_id); a conta fica em servicos/relatorios.py. No painel é a
+  chave "Agendamentos" dentro da aba Relatório (período, status e serviço).
