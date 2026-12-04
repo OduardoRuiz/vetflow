@@ -73,6 +73,7 @@ const ICONES = {
   produtos: '<path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>',
   clientes: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
   endereco: '<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',
+  atendimento: '<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/><path d="M8 12h.01M12 12h.01M16 12h.01"/>',
   relatorio: '<path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>',
 };
 
@@ -250,6 +251,7 @@ async function carregarNumeros() {
       <span class="text-sm font-medium">${link} →</span>
     </button>`).join("");
   estado.estoqueBaixo = r.produtos_estoque_baixo;
+  estado.atendimentos = r.atendimentos_aguardando;
   desenharAbas();
 }
 
@@ -257,14 +259,18 @@ async function carregarNumeros() {
 
 const ABAS = [
   ["agenda", "Agenda"], ["pedidos", "Pedidos"], ["recompras", "Recompras"],
-  ["produtos", "Produtos"], ["clientes", "Clientes"], ["relatorio", "Relatório"],
+  ["produtos", "Produtos"], ["clientes", "Clientes"], ["atendimento", "Atendimento"], ["relatorio", "Relatório"],
 ];
+
+// Bolinha com um numero ao lado do nome da aba (estoque baixo, conversas esperando atendente)
+const ALERTAS_ABA = { produtos: () => estado.estoqueBaixo, atendimento: () => estado.atendimentos };
 
 function desenharAbas() {
   $("#abas").innerHTML = ABAS.map(([id, nome]) => {
     const ativa = estado.aba === id;
-    const alerta = id === "produtos" && estado.estoqueBaixo
-      ? `<span class="ml-1 rounded-full border-2 border-tinta bg-coral px-1.5 text-[10px] leading-4">${estado.estoqueBaixo}</span>` : "";
+    const qtd = ALERTAS_ABA[id]?.();
+    const alerta = qtd
+      ? `<span class="ml-1 rounded-full border-2 border-tinta bg-coral px-1.5 text-[10px] leading-4">${qtd}</span>` : "";
     return `<button data-aba="${id}" class="inline-flex shrink-0 items-center gap-1.5 rounded-full border-2 border-tinta px-3 py-1.5 text-[13px] font-medium sm:gap-2 sm:px-4 sm:py-2 sm:text-sm transition duration-200 ease-out ${ativa ? "bg-tinta text-white shadow-solido-turquesa" : "bg-white hover:-translate-y-0.5"}">${icone(id, "size-4")}${nome}${alerta}</button>`;
   }).join("");
 }
@@ -512,6 +518,36 @@ async function telaClientes() {
   return titulo("Clientes", filtro) + `<ul class="rounded-xl border-2 border-tinta bg-white shadow-solido">${linhas}</ul>`;
 }
 
+// "AAAA-MM-DD HH:MM" -> "14:30" (hoje) ou "15/11 às 14:30"
+const quando = (dataHora) => (dataHora.slice(0, 10) === hojeISO() ? "" : `${dataBR(dataHora.slice(0, 10))} às `) + hora(dataHora);
+
+async function telaAtendimento() {
+  const lista = await api("/atendimentos");
+  const explicacao = `
+    <div class="mb-5 rounded-xl border-2 border-tinta bg-gelo p-3 shadow-solido-sm">
+      ${rotulo("Transbordo · Falar com um atendente")}
+      <p class="mt-0.5 max-w-2xl text-[13px] leading-snug">Quando o tutor escreve <b>atendente</b> (ou escolhe a opção 11 do menu), o bot avisa e fica quieto. Responda pelo WhatsApp da clínica e, ao terminar, clique em <b>Devolver ao bot</b>. Se ninguém devolver, o bot volta sozinho depois de 24 horas.</p>
+    </div>`;
+  if (!lista.length) {
+    return titulo("Atendimento") + explicacao
+      + vazioGato("sucesso", "Ninguém esperando", "Quando um tutor pedir para falar com uma pessoa, a conversa aparece aqui.");
+  }
+  const cards = lista.map((a) => card(`
+    <div class="flex items-start justify-between gap-3">
+      <div class="min-w-0">${rotulo(`Pediu ${quando(a.desde)}`)}
+        <p class="mt-1 break-words font-titulo text-lg uppercase leading-tight">${esc(a.cliente_nome || "Sem cadastro")}</p></div>
+      ${etiqueta("Aguardando", "bg-turquesa")}
+    </div>
+    <p class="mt-2 break-words text-sm">${esc(a.telefone)}</p>
+    <p class="text-sm text-tinta/70">Bot volta sozinho ${quando(a.volta_ao_bot_em)}</p>
+    <div class="mt-auto flex flex-wrap gap-2 pt-4">
+      ${botao("Devolver ao bot", { attrs: `data-devolver="${a.conversa_id}"` })}
+      <a href="https://wa.me/${encodeURIComponent(a.telefone)}" target="_blank" rel="noopener" class="inline-flex items-center justify-center gap-1 rounded-full border-2 border-tinta bg-white px-3 py-1 text-xs font-medium text-tinta transition duration-200 ease-out hover:-translate-y-0.5 hover:bg-gelo">Abrir no WhatsApp →</a>
+    </div>`, "flex flex-col"));
+  const resumo = `${lista.length} ${lista.length === 1 ? "conversa esperando" : "conversas esperando"} · a mais antiga primeiro`;
+  return titulo("Atendimento") + explicacao + `<p class="mb-3 text-sm">${resumo}</p><div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3">${cards.join("")}</div>`;
+}
+
 const ATALHOS_PERIODO = [["hoje", "Hoje"], ["7dias", "7 dias"], ["mes", "Este mês"], ["mespassado", "Mês passado"]];
 
 // [inicio, fim] (AAAA-MM-DD) de cada atalho; so monta datas, a conta de vendas e do servidor
@@ -661,7 +697,7 @@ async function relatorioAgendamentosHtml(inicio, fim) {
     <p class="mt-4 text-[11px] font-medium uppercase tracking-[1px] text-tinta/60">Conta pelo dia do horário marcado · barra laranja = o maior</p>`;
 }
 
-const TELAS = { agenda: telaAgenda, pedidos: telaPedidos, recompras: telaRecompras, produtos: telaProdutos, clientes: telaClientes, relatorio: telaRelatorio };
+const TELAS = { agenda: telaAgenda, pedidos: telaPedidos, recompras: telaRecompras, produtos: telaProdutos, clientes: telaClientes, atendimento: telaAtendimento, relatorio: telaRelatorio };
 
 // ---------------------------------------------------------------- eventos (delegacao)
 
@@ -703,6 +739,9 @@ document.addEventListener("click", async (e) => {
     return acao(`/pedidos/${d.pedCancelar}/cancelar`, undefined, "Pedido cancelado · estoque devolvido");
   }
   if (d.rec) return acao(`/recorrencias/${d.id}/${d.rec}`, undefined, { antecipar: "Recompra vence hoje · rode a rotina", pausar: "Recompra pausada", reativar: "Recompra reativada" }[d.rec]);
+  if (d.devolver && confirm("Devolver esta conversa ao bot? Ele volta a responder o tutor.")) {
+    return acao(`/atendimentos/${d.devolver}/devolver`, undefined, "Conversa devolvida ao bot 🤖");
+  }
   if (d.prod) return acao(`/produtos/${d.id}/${d.prod}`, undefined, d.prod === "desativar" ? "Produto desativado" : "Produto reativado");
   if (d.estoque) {
     const novo = Number(d.atual) + Number(d.estoque);

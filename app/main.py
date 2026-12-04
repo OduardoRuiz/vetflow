@@ -20,6 +20,7 @@ from app.rotas import agenda as rotas_agenda
 from app.rotas import auth
 from app.rotas import catalogo as rotas_catalogo
 from app.rotas import clientes as rotas_clientes
+from app.rotas import atendimento as rotas_atendimento
 from app.rotas import loja as rotas_loja
 from app.whatsapp import webhook
 
@@ -58,6 +59,7 @@ app.include_router(rotas_clientes.router)
 app.include_router(rotas_catalogo.router)
 app.include_router(rotas_agenda.router)
 app.include_router(rotas_loja.router)
+app.include_router(rotas_atendimento.router)
 
 # Webhook da Evolution API (WhatsApp)
 app.include_router(webhook.router)

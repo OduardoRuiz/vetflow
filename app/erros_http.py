@@ -9,6 +9,7 @@ from app.erros import (
     AgendamentoJaCancelado,
     AgendamentoNaoCancelavel,
     AgendamentoNaoEncontrado,
+    AtendimentoNaoEncontrado,
     BloqueioInvalido,
     BloqueioNaoEncontrado,
     ClienteNaoEncontrado,
@@ -84,6 +85,8 @@ ERROS_PARA_STATUS: dict[type[ErroDeNegocio], int] = {
     PedidoJaCancelado: 409,
     PedidoNaoCancelavel: 409,
     RecorrenciaNaoEncontrada: 404,
+    # atendimento humano (transbordo)
+    AtendimentoNaoEncontrado: 404,
     NomeAmbiguo: 422,
 }
 

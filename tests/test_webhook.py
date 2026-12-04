@@ -191,3 +191,12 @@ def test_rota_de_captura_da_4a_nao_existe_mais(client):
     assert postar(client, payload(), headers={"apikey": TOKEN}).status_code == 200
     r = client.post("/webhook/captura", json=payload(), headers={"apikey": TOKEN})
     assert r.status_code == 404
+
+
+def test_resposta_none_nao_envia_nem_grava_saida(client, enviados, monkeypatch, db, capsys):
+    """Conversa com um atendente: o bot nao responde, so a entrada fica gravada."""
+    monkeypatch.setattr(conversa, "responder_mensagem", lambda db, msg, agora: None)
+    assert postar(client, payload("oi")).status_code == 200
+    assert enviados == []
+    assert linhas(db) == [("entrada", TEL, "oi")]
+    assert "em atendimento humano" in capsys.readouterr().out

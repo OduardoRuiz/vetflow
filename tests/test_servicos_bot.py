@@ -82,3 +82,35 @@ def test_listar_proximos_inclui_confirmado_e_exclui_outro_cliente(db, dados_basi
     atualizar_status_agendamento(db, ag.id, "confirmado")
     assert [a.status for a in listar_proximos_do_cliente(db, c.cliente.id, AGORA)] == ["confirmado"]
     assert listar_proximos_do_cliente(db, c.cliente.id + 1000, AGORA) == []
+
+
+# ---------- transbordo (etapa "humano") ----------
+
+from datetime import timedelta
+
+from app.servicos.conversas import em_atendimento_humano, iniciar_atendimento_humano
+
+
+def test_iniciar_atendimento_humano_limpa_dados_e_marca_hora(db, dados_basicos):
+    c = obter_ou_criar_conversa(db, TEL, AGORA)
+    salvar_conversa(db, c, "confirmar", {"pendente": {"acao": "agendar"}}, AGORA)
+    depois = datetime(2026, 11, 16, 9, 30)
+    iniciar_atendimento_humano(db, c, depois, dados_basicos.cliente.id)
+    db.refresh(c)
+    assert (c.etapa, ler_dados(c), c.cliente_id, c.atualizado_em) == (
+        "humano", {}, dados_basicos.cliente.id, "2026-11-16 09:30")
+
+
+def test_em_atendimento_humano_vale_por_24h(db, dados_basicos):
+    c = obter_ou_criar_conversa(db, TEL, AGORA)
+    iniciar_atendimento_humano(db, c, AGORA, dados_basicos.cliente.id)
+    assert em_atendimento_humano(c, AGORA)
+    assert em_atendimento_humano(c, AGORA + timedelta(hours=23, minutes=59))
+    assert not em_atendimento_humano(c, AGORA + timedelta(hours=24))
+
+
+def test_outra_etapa_nao_e_atendimento_humano(db):
+    c = obter_ou_criar_conversa(db, TEL, AGORA)
+    for nome_etapa in ("inicio", "livre", "confirmar"):
+        salvar_conversa(db, c, nome_etapa, {}, AGORA)
+        assert not em_atendimento_humano(c, AGORA)

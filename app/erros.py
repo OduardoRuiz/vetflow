@@ -236,6 +236,12 @@ class TransicaoInvalida(ErroDeNegocio):
         super().__init__(mensagem)
 
 
+class AtendimentoNaoEncontrado(ErroDeNegocio):
+    """Levantada quando a conversa nao existe ou nao esta com um atendente (o bot ja responde)"""
+    def __init__(self, mensagem: str = "Esta conversa nao esta com a equipe; o bot ja responde."):
+        super().__init__(mensagem)
+
+
 class InformacoesClinicaIndisponiveis(ErroDeNegocio):
     """Levantada quando o arquivo com as informacoes da clinica falta ou esta vazio"""
     def __init__(self, mensagem: str = "As informacoes da clinica nao estao disponiveis agora."):

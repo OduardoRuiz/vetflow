@@ -260,3 +260,21 @@ def test_agendador_tem_a_tarefa_diaria_na_hora_configurada(monkeypatch):
     job = agendador.criar_agendador().get_job("recompra_diaria")
     assert str(job.trigger) == "cron[hour='12', minute='0']"
     assert job.max_instances == 1
+
+
+def test_conversa_com_atendente_e_pulada(db, loja, enviados):
+    r = nova(db, loja, primeira=date(2026, 11, 16))
+    conversa = obter_ou_criar_conversa(db, loja.cliente.telefone, AGORA)
+    salvar_conversa(db, conversa, "humano", {}, AGORA)
+    res = lembretes.rodar_lembretes(db, AGORA)
+    assert (res.enviados, res.pulados) == (0, 1) and enviados == []
+    assert recorrencias.obter_recorrencia_detalhe(db, r.id).proxima_data == "2026-11-16"
+
+
+def test_atendimento_vencido_nao_trava_os_lembretes(db, loja, enviados):
+    """Passou o prazo do atendente e o tutor nao escreveu mais: o lembrete volta a sair."""
+    nova(db, loja, primeira=date(2026, 11, 16))
+    conversa = obter_ou_criar_conversa(db, loja.cliente.telefone, AGORA)
+    salvar_conversa(db, conversa, "humano", {}, datetime(2026, 11, 15, 12, 0))  # 24h antes de AGORA
+    assert lembretes.rodar_lembretes(db, AGORA).enviados == 1
+    assert db.query(Conversas).one().etapa == "confirmar"

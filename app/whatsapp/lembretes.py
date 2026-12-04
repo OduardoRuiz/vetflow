@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 from app.ia.comum import PEDIDO_SIM_NAO, formatar_reais
 from app.schemas import RecorrenciaDetalhe, ResultadoLembretes
 from app.servicos.clientes import obter_cliente
-from app.servicos.conversas import obter_ou_criar_conversa, salvar_conversa
+from app.servicos.conversas import ETAPA_HUMANO, em_atendimento_humano, obter_ou_criar_conversa, salvar_conversa
 from app.servicos.mensagens import registrar_saida
 from app.servicos.recorrencias import avancar_recorrencia, listar_vencidas
 from app.whatsapp import cliente_evolution
@@ -43,7 +43,9 @@ def enviar_lembrete(db: Session, rec: RecorrenciaDetalhe, agora: datetime) -> st
     """Envia um lembrete. Devolve 'enviado', 'pulado' (conversa ocupada) ou 'falha' (WhatsApp)."""
     cliente = obter_cliente(db, rec.cliente_id)
     conversa = obter_ou_criar_conversa(db, cliente.telefone, agora)
-    if conversa.etapa not in ETAPAS_LIVRES:
+    # Atendimento humano com prazo vencido conta como livre (senao os lembretes parariam para sempre)
+    humano_vencido = conversa.etapa == ETAPA_HUMANO and not em_atendimento_humano(conversa, agora)
+    if conversa.etapa not in ETAPAS_LIVRES and not humano_vencido:
         return "pulado"
     texto = montar_lembrete(rec, cliente.nome.split()[0])
     try:

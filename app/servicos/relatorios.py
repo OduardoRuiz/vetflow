@@ -22,6 +22,7 @@ from app.schemas import (
     VendaPorDia,
     VendaPorProduto,
 )
+from app.servicos.conversas import listar_aguardando_atendente
 from app.servicos.pedidos import STATUS_ABERTOS, vendas_no_periodo
 from app.servicos.produtos import ESTOQUE_BAIXO
 from app.servicos.recorrencias import listar_vencidas
@@ -87,7 +88,8 @@ def relatorio_agendamentos(
 
 
 def resumo_painel(db: Session, agora: datetime) -> ResumoPainel:
-    """Agendamentos validos hoje, pedidos em aberto, recompras vencidas, vendas do mes e estoque baixo."""
+    """Agendamentos validos hoje, pedidos em aberto, recompras vencidas, vendas do mes, estoque baixo e
+    conversas esperando atendente."""
     hoje = agora.date().strftime(FORMATO_DATA)
     agendamentos_hoje = (
         db.query(func.count(Agendamentos.id))
@@ -106,4 +108,5 @@ def resumo_painel(db: Session, agora: datetime) -> ResumoPainel:
         recorrencias_vencidas=len(listar_vencidas(db, agora)),
         vendas_mes_centavos=vendas_mes,
         produtos_estoque_baixo=estoque_baixo,
+        atendimentos_aguardando=len(listar_aguardando_atendente(db, agora)),
     )

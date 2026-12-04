@@ -66,6 +66,8 @@ custo próximo de zero. O schema.sql é a fonte da verdade do banco.
 8. Painel novo visual + relatório de agendamentos (04/12/2026) ....
    CONCLUÍDA (714 testes): login, cabeçalho, hero, abas e todas as seções redesenhados
    (ver "Painel: visual e filtros").
+9. Transbordo "Falar com um atendente" (04/12/2026) .......... CONCLUÍDA (754 testes).
+   Ainda NÃO validado no WhatsApp real.
 
 ## Loja e recompra (como funciona)
 - Pedido: baixa de estoque atômica (UPDATE ... WHERE estoque >= q) na mesma
@@ -171,6 +173,19 @@ custo próximo de zero. O schema.sql é a fonte da verdade do banco.
   FAQ) ficam em app/dados/clinica.md; a ferramenta informacoes_clinica só lê
   (servicos/clinica.py). Equipe fica FORA de propósito. O horário escrito lá tem
   que bater com o expediente do painel (mudou um, muda o outro). Opção 10 do menu.
+
+## Transbordo para atendente (04/12/2026)
+- "atendente"/"humano"/"humana" em mensagem curta (até 6 palavras) ou "11" LOGO depois do menu ->
+  RESPOSTA_ATENDENTE e etapa "humano" (pediu_atendente em whatsapp/conversa.py, sem IA; descarta
+  confirmação pendente). Só para quem tem cadastro; "parar"/"voltar" continuam valendo.
+- Em "humano" o bot não responde (responder_mensagem devolve None; o webhook não envia nem grava saída).
+  O atendente responde pelo WhatsApp da clínica (fromMe já é ignorado).
+- Painel: aba Atendimento (GET /atendimentos, POST /atendimentos/{conversa_id}/devolver, só admin;
+  servicos/conversas.py) e contador em ResumoPainel.atendimentos_aguardando. Devolver não manda
+  mensagem ao tutor.
+- Rede de segurança: depois de HORAS_ATENDIMENTO_HUMANO (24 h) o bot volta sozinho; o lembrete de
+  recompra trata "humano" vencido como conversa livre (senão pararia para sempre).
+- O artigo (seção 4.6) descreve exatamente isso.
 
 ## WhatsApp (o que já sabemos)
 - Webhook: POST /webhook/evolution, token no cabeçalho "apikey" (ou ?token=).

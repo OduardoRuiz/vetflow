@@ -609,6 +609,18 @@ class ResumoPainel(BaseModel):
     recorrencias_vencidas: int
     vendas_mes_centavos: int
     produtos_estoque_baixo: int
+    atendimentos_aguardando: int
+
+
+class AtendimentoAguardando(BaseModel):
+    """Conversa do WhatsApp esperando um atendente (transbordo)"""
+
+    conversa_id: int
+    cliente_id: int | None
+    cliente_nome: str | None
+    telefone: str
+    desde: str            # 'AAAA-MM-DD HH:MM' em que o tutor pediu
+    volta_ao_bot_em: str  # quando o bot volta sozinho, se ninguem devolver antes
 
 
 class ResultadoLembretes(BaseModel):

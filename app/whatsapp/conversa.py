@@ -9,6 +9,9 @@ Etapas (tudo controlado pelo CODIGO, nao pela IA):
 - "livre": a mensagem vai para a IA (ia/agente.py).
 Em qualquer etapa (cliente cadastrado), "parar" e "voltar" ligam/desligam os
 lembretes automaticos, tambem pelo codigo.
+- "humano" (transbordo): o tutor pediu um atendente ("atendente" ou a opcao 11 do
+  menu); o bot fica calado (resposta None) ate o painel devolver a conversa ou
+  ate vencer o prazo de servicos/conversas.HORAS_ATENDIMENTO_HUMANO.
 """
 
 import re
@@ -25,7 +28,13 @@ from app.ia.ferramentas_loja import ENDERECO_SALVO
 from app.schemas import ClienteAtualizacao, ClienteEntrada
 from app.servicos.clientes import atualizar_cliente, buscar_cliente_por_telefone, criar_cliente
 from app.servicos.configuracoes import obter_configuracao
-from app.servicos.conversas import ler_dados, obter_ou_criar_conversa, salvar_conversa
+from app.servicos.conversas import (
+    em_atendimento_humano,
+    iniciar_atendimento_humano,
+    ler_dados,
+    obter_ou_criar_conversa,
+    salvar_conversa,
+)
 from app.servicos.mensagens import ultimas_mensagens
 from app.whatsapp.payload import MensagemRecebida
 
@@ -67,6 +76,13 @@ PALAVRAS_QUE_NAO_SAO_NOME = {
     "valeu", "vlw", "quero", "agendar",
 }
 RESPOSTA_NAO_PADRAO ="Tudo bem, não fiz nada. Posso ajudar em algo mais?"
+RESPOSTA_ATENDENTE = (
+    "Certo! Vou chamar alguém da nossa equipe 🙋 Um atendente vai continuar esta conversa por aqui, "
+    "no horário de funcionamento da clínica. Até lá, eu fico quietinho 🐾"
+)
+# Transbordo: palavras que, numa mensagem curta, pedem uma pessoa ("atendente", "falar com um humano")
+PALAVRAS_ATENDENTE = {"atendente", "humano", "humana"}
+MAX_PALAVRAS_PEDIDO_ATENDENTE = 6
 
 
 def normalizar_resposta(texto: str) -> list[str]:
@@ -83,6 +99,25 @@ def classificar_sim_nao(texto: str | None) -> str | None:
     if palavras in (["nao"], ["n"]):
         return "nao"
     return None
+
+
+def pediu_atendente(texto: str | None, ultima_resposta_do_bot: str | None) -> bool:
+    """
+    Transbordo pelo CODIGO, sem IA: mensagem curta com "atendente"/"humano", ou o
+    numero da opcao "Falar com um atendente" logo depois do menu (sem o menu antes,
+    "11" pode ser uma quantidade).
+    """
+    if ultima_resposta_do_bot and agente.INICIO_MENU in ultima_resposta_do_bot:
+        texto = agente.opcao_do_menu(texto or "") or texto
+    palavras = normalizar_resposta(texto or "")
+    return (len(palavras) <= MAX_PALAVRAS_PEDIDO_ATENDENTE
+            and any(p in PALAVRAS_ATENDENTE for p in palavras))
+
+
+def _ultima_resposta_do_bot(db: Session, telefone: str) -> str | None:
+    """Texto da ultima mensagem que o bot enviou a esse telefone (ou None)."""
+    saidas = [t for d, t in ultimas_mensagens(db, telefone, 3) if d == "saida"]
+    return saidas[-1] if saidas else None
 
 
 def _so_saudacao(nome: str) -> bool:
@@ -209,8 +244,11 @@ def responder_mensagem(
     mensagem: MensagemRecebida,
     agora: datetime,
     conversar: Callable | None = None,
-) -> str:
-    """Texto a enviar ao tutor. O cliente vem SEMPRE do telefone do webhook."""
+) -> str | None:
+    """
+    Texto a enviar ao tutor (None = nao responder: a conversa esta com um atendente).
+    O cliente vem SEMPRE do telefone do webhook.
+    """
     conversa = obter_ou_criar_conversa(db, mensagem.telefone, agora)
     cliente = buscar_cliente_por_telefone(db, mensagem.telefone)
 
@@ -226,6 +264,12 @@ def responder_mensagem(
     comando = _comando_lembretes(db, conversa, cliente, mensagem.texto, agora)
     if comando is not None:
         return comando
+
+    if em_atendimento_humano(conversa, agora):
+        return None  # a equipe esta respondendo pelo WhatsApp da clinica (prazo vencido: o bot volta)
+    if pediu_atendente(mensagem.texto, _ultima_resposta_do_bot(db, mensagem.telefone)):
+        iniciar_atendimento_humano(db, conversa, agora, cliente.id)
+        return RESPOSTA_ATENDENTE
 
     ctx = Contexto(db=db, cliente_id=cliente.id, agora=agora)
     if conversa.etapa == "confirmar":

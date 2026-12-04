@@ -374,3 +374,94 @@ def test_sim_do_cadastro_quando_o_pet_ja_foi_criado_nao_duplica_e_continua(db, d
     r = enviar(db, tel, "sim", conversar=LLMFalso(texto("Quer agendar algum serviço para a Luna?")))
     assert r.startswith("Luna já está cadastrado(a)! 🐾")
     assert db.query(Pets).filter(Pets.cliente_id == dados_basicos.cliente.id, Pets.nome == "Luna").count() == 1
+
+
+# ---------- transbordo: "Falar com um atendente" ----------
+
+from datetime import timedelta
+
+from app.servicos.conversas import ler_dados, obter_ou_criar_conversa, salvar_conversa
+from app.servicos.mensagens import registrar_saida
+from app.whatsapp.conversa import RESPOSTA_ATENDENTE, pediu_atendente
+
+
+@pytest.mark.parametrize("texto_tutor", [
+    "atendente", "Quero falar com um atendente", "ATENDENTE!", "falar com humano", "uma pessoa humana por favor",
+])
+def test_pedir_atendente_passa_para_a_equipe_sem_ia(db, dados_basicos, texto_tutor):
+    tel = dados_basicos.cliente.telefone
+    assert enviar(db, tel, texto_tutor) == RESPOSTA_ATENDENTE
+    assert etapa(db, tel) == "humano"
+
+
+def test_onze_logo_depois_do_menu_chama_atendente(db, dados_basicos):
+    tel = dados_basicos.cliente.telefone
+    registrar_saida(db, tel, "Olá!\n" + agente.MENU, AGORA)
+    assert enviar(db, tel, "11") == RESPOSTA_ATENDENTE
+    assert etapa(db, tel) == "humano"
+
+
+def test_onze_sem_menu_antes_vai_para_a_ia(db, dados_basicos):
+    tel = dados_basicos.cliente.telefone
+    registrar_saida(db, tel, "Quantas unidades?", AGORA)
+    llm = LLMFalso(texto("Certo, 11 unidades."))
+    assert enviar(db, tel, "11", conversar=llm) == "Certo, 11 unidades."
+    assert llm.chamadas == 1 and etapa(db, tel) == "livre"
+
+
+@pytest.mark.parametrize("texto_tutor, ultima, esperado", [
+    ("atendente", None, True),
+    ("11", "Posso ajudar com:\n1) ...", True),
+    ("11", "Quantas unidades?", False),
+    ("11", None, False),
+    ("o atendente de ontem foi ótimo, quero agendar banho de novo", None, False),  # frase longa: vai para a IA
+    ("quero falar com o atendente agora mesmo", None, False),  # 7 palavras
+    ("quero falar com o atendente agora", None, True),         # 6 palavras
+    ("atendimento", None, False), ("", None, False), (None, None, False),
+])
+def test_pediu_atendente(texto_tutor, ultima, esperado):
+    assert pediu_atendente(texto_tutor, ultima) is esperado
+
+
+def test_pedir_atendente_descarta_confirmacao_pendente(db, dados_basicos):
+    tel = dados_basicos.cliente.telefone
+    conversa = obter_ou_criar_conversa(db, tel, AGORA)
+    salvar_conversa(db, conversa, "confirmar", {"pendente": {"acao": "agendar", "args": {}}}, AGORA,
+                    cliente_id=dados_basicos.cliente.id)
+    assert enviar(db, tel, "atendente") == RESPOSTA_ATENDENTE
+    conversa = db.query(Conversas).filter(Conversas.telefone == tel).one()
+    assert (conversa.etapa, ler_dados(conversa), conversa.cliente_id) == ("humano", {}, dados_basicos.cliente.id)
+
+
+def _em_atendimento(db, dados_basicos, desde):
+    tel = dados_basicos.cliente.telefone
+    salvar_conversa(db, obter_ou_criar_conversa(db, tel, desde), "humano", {}, desde,
+                    cliente_id=dados_basicos.cliente.id)
+    return tel
+
+
+def test_em_atendimento_o_bot_fica_calado(db, dados_basicos):
+    tel = _em_atendimento(db, dados_basicos, AGORA - timedelta(hours=23, minutes=59))
+    assert enviar(db, tel, "oi, alguém aí?") is None    # nao_deve_chamar: a IA nao e chamada
+    assert enviar(db, tel, "atendente") is None          # nem repete o aviso
+    assert etapa(db, tel) == "humano"
+
+
+def test_depois_de_24h_o_bot_volta(db, dados_basicos):
+    tel = _em_atendimento(db, dados_basicos, AGORA - timedelta(hours=24))
+    llm = LLMFalso(texto("Oi, Maria! Como posso ajudar?"))
+    assert enviar(db, tel, "oi", conversar=llm) == "Oi, Maria! Como posso ajudar?"
+    assert llm.chamadas == 1 and etapa(db, tel) == "livre"
+
+
+def test_parar_funciona_mesmo_em_atendimento(db, dados_basicos):
+    tel = _em_atendimento(db, dados_basicos, AGORA)
+    assert enviar(db, tel, "parar").startswith("Pronto, não vou mais enviar lembretes")
+    assert dados_basicos.cliente.aceita_lembretes == 0
+    assert etapa(db, tel) == "humano"
+
+
+def test_quem_nao_tem_cadastro_nao_pede_atendente(db):
+    """Sem cadastro, 'atendente' e tratado pelo fluxo de cadastro (nome), como qualquer texto."""
+    assert enviar(db, TEL_NOVO, "atendente") != RESPOSTA_ATENDENTE
+    assert etapa(db, TEL_NOVO) != "humano"

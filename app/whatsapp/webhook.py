@@ -54,6 +54,9 @@ def processar_webhook(payload: dict) -> None:
             print("[webhook] ignorada: repetida")
             return
         resposta = conversa.responder_mensagem(db, resultado, agora)
+        if resposta is None:
+            print("[webhook] em atendimento humano: o bot nao responde")
+            return
         try:
             cliente_evolution.enviar_texto(resultado.telefone, resposta)
         except cliente_evolution.ErroEnvioWhatsApp as erro:

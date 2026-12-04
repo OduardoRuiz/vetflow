@@ -288,9 +288,10 @@ def test_montar_mensagens_descarta_resposta_do_bot_antes_do_tutor():
 
 # ---------- numero do menu vira o pedido da opcao ----------
 
-def test_menu_tem_as_10_opcoes_numeradas():
+def test_menu_tem_as_11_opcoes_numeradas():
     assert "7) Comprar ração, areia e higiene" in MENU and "9) Meus pedidos" in MENU
     assert "10) Endereço, horário e contato da clínica" in MENU
+    assert "11) Falar com um atendente" in MENU and "12)" not in MENU
     assert MENU.startswith(agente.INICIO_MENU)
 
 
@@ -300,7 +301,8 @@ def test_menu_tem_as_10_opcoes_numeradas():
     ("1)", "Quais serviços vocês têm e quanto custam?"),
     ("9.", "Quais são os meus pedidos da loja?"),
     ("10", "Qual o endereço, o horário de funcionamento e o contato da clínica?"),
-    ("0", None), ("11", None), ("²", None), ("7 areias", None), ("", None),
+    ("11", "Quero falar com um atendente."),
+    ("0", None), ("12", None), ("²", None), ("7 areias", None), ("", None),
 ])
 def test_opcao_do_menu(texto, esperado):
     assert agente.opcao_do_menu(texto) == esperado
